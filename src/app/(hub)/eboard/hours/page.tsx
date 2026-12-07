@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import { Suspense } from "react";
 import Link from "next/link";
 import { HoursStatusTag, Loading, PageHeader, Tag } from "@/components/ui";
@@ -67,7 +68,9 @@ async function EboardHours() {
                 </ReviewButton>
                 <form action={deleteHours}>
                   <input type="hidden" name="id" value={h.id} />
-                  <button className={`${smallBtn} text-rose-ink hover:bg-rose-soft`}>Delete</button>
+                  <SubmitButton variant="danger" pendingLabel="Deleting…" confirm="Delete these hours? This can't be undone.">
+                    Delete
+                  </SubmitButton>
                 </form>
               </Row>
             ))}
@@ -105,7 +108,9 @@ function ReviewButton({ id, status, className, children }: { id: string; status:
     <form action={reviewHours}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="status" value={status} />
-      <button className={className}>{children}</button>
+      <SubmitButton variant="none" className={className} pendingLabel="Saving…">
+        {children}
+      </SubmitButton>
     </form>
   );
 }

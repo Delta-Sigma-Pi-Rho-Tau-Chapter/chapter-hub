@@ -5,9 +5,11 @@ import { PostBody } from "@/components/PostBody";
 import { KindTag, Loading, PageHeader, Tag } from "@/components/ui";
 import { galleryPhotos } from "@/config/gallery";
 import { requireViewer } from "@/lib/session";
-import { getSettings, listAnnouncements, listUpcomingEvents } from "@/lib/data";
+import { countPending, getSettings, listAnnouncements, unvotedPolls, upcomingBirthdays } from "@/lib/data";
+import { fmtBirthday } from "@/lib/profile";
+import { upcomingItems } from "@/lib/calendar";
 import { memberStanding, type Alert } from "@/lib/standing";
-import { fmtDate, fmtDueDate, fmtMoney, fmtWhen, isWithinDays } from "@/lib/time";
+import { dayKey, fmtDate, fmtDueDate, fmtMoney, fmtWhen, isWithinDays } from "@/lib/time";
 
 export default function DashboardPage() {
   return (
@@ -21,13 +23,36 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  const { member } = await requireViewer();
+  const { member, eboard } = await requireViewer();
   const settings = await getSettings();
-  const [standing, upcoming, posts] = await Promise.all([
+  const [standing, upcoming, posts, polls, birthdays, excusesWaiting, hoursWaiting] = await Promise.all([
     memberStanding(member.id, settings),
-    listUpcomingEvents(6),
+    upcomingItems(6, settings),
     listAnnouncements(3),
+    unvotedPolls(member.id),
+    upcomingBirthdays(dayKey(new Date()), 7),
+    eboard ? countPending("excuse_requests") : 0,
+    eboard && settings.hours_need_approval ? countPending("volunteer_hours") : 0,
   ]);
+  const alerts: Alert[] = [...standing.alerts];
+  if (!member.profile_completed_at) {
+    alerts.push({ level: "notice", text: "Add your email, birthday and graduation date to your profile.", href: "/profile" });
+  }
+  for (const p of polls) alerts.push({ level: "notice", text: `New poll: ${p.question} Vote now.`, href: "/polls" });
+  if (excusesWaiting) {
+    alerts.push({
+      level: "notice",
+      text: `E-board: ${excusesWaiting} excuse ${excusesWaiting === 1 ? "request is" : "requests are"} waiting for a decision.`,
+      href: "/eboard/excuses",
+    });
+  }
+  if (hoursWaiting) {
+    alerts.push({
+      level: "notice",
+      text: `E-board: ${hoursWaiting} volunteer hour ${hoursWaiting === 1 ? "entry is" : "entries are"} waiting for approval.`,
+      href: "/eboard/hours",
+    });
+  }
   const { attendance, hours } = standing;
   const owed = standing.owedCents;
   const next = upcoming[0];
@@ -39,7 +64,7 @@ async function Dashboard() {
     <>
       <PageHeader eyebrow="Rho Tau" title={`Welcome back, ${member.name.split(" ")[0]}`} />
 
-      {standing.alerts.length > 0 && <Alerts alerts={standing.alerts} />}
+      {alerts.length > 0 && <Alerts alerts={alerts} />}
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         <Link href="/dues" className="card hover:border-brand">
@@ -80,13 +105,28 @@ async function Dashboard() {
           {next ? (
             <>
               <p className="mt-1.5 text-xl font-bold">{next.title}</p>
-              <p className="mt-1 text-sm text-[#d9ccea]">{fmtWhen(next.starts_at)}</p>
+              <p className="mt-1 text-sm text-[#d9ccea]">{next.all_day ? fmtDate(next.starts_at, { weekday: "short", month: "short", day: "numeric" }) : fmtWhen(next.starts_at)}</p>
             </>
           ) : (
             <p className="mt-1.5 text-lg font-bold">Nothing scheduled</p>
           )}
         </div>
       </div>
+
+      {birthdays.length > 0 && (
+        <section className="card flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h2 className="section-title">🎂 Birthdays this week</h2>
+          <ul className="flex flex-wrap gap-2">
+            {birthdays.map((b) => (
+              <li key={b.name}>
+                <Tag tone={b.inDays === 0 ? "gold" : "purple"}>
+                  {b.name} · {b.inDays === 0 ? "today!" : b.inDays === 1 ? "tomorrow" : fmtBirthday(b.birthday)}
+                </Tag>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {fresh.length > 0 && (
         <section className="card">
@@ -131,7 +171,7 @@ async function Dashboard() {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{e.title}</p>
                 <p className="text-sm text-muted">
-                  {fmtWhen(e.starts_at)}
+                  {e.all_day ? "All day" : fmtWhen(e.starts_at)}
                   {e.location && ` · ${e.location}`}
                 </p>
               </div>

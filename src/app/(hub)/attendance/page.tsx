@@ -1,10 +1,21 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { KindTag, Loading, PageHeader, StatusTag, Tag } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
+import { ExcuseStatusTag, KindTag, Loading, PageHeader, StatusTag, Tag } from "@/components/ui";
 import { requireViewer } from "@/lib/session";
-import { attendanceForMember, attendanceSummary, getSettings, listRecentEvents, semesterStartIso } from "@/lib/data";
-import { fmtDueDate, fmtWhen, isPast } from "@/lib/time";
+import {
+  attendanceForMember,
+  attendanceSummary,
+  excusableEvents,
+  excusesForMember,
+  getSettings,
+  listRecentEvents,
+  semesterStartIso,
+} from "@/lib/data";
+import { fmtDate, fmtDueDate, fmtWhen, isPast } from "@/lib/time";
+import { withdrawExcuse } from "./actions";
+import { ExcuseForm } from "./ExcuseForm";
 
 export const metadata: Metadata = { title: "Attendance" };
 
@@ -19,11 +30,17 @@ export default function AttendancePage() {
 async function Attendance() {
   const { member, eboard } = await requireViewer();
   const settings = await getSettings();
-  const [summary, mine, events] = await Promise.all([
+  const [summary, mine, events, excusable, excuses] = await Promise.all([
     attendanceSummary(member.id, semesterStartIso(settings)),
     attendanceForMember(member.id),
     listRecentEvents(25),
+    excusableEvents(),
+    excusesForMember(member.id),
   ]);
+  const asked = new Set(excuses.map((x) => x.event_id));
+  const canAsk = excusable
+    .filter((e) => !asked.has(e.id) && mine.get(e.id) !== "present" && mine.get(e.id) !== "excused")
+    .map((e) => ({ id: e.id, label: `${e.title} · ${fmtWhen(e.starts_at)}` }));
 
   return (
     <>
@@ -51,6 +68,45 @@ async function Attendance() {
           <p className="mt-1 text-sm text-muted">{summary.excused} excused (not counted)</p>
         </div>
       </div>
+      <div className="flex flex-wrap items-start gap-4">
+        <section className="card flex-[1_1_300px]">
+          <h2 className="section-title mb-1">Can&apos;t make it?</h2>
+          <p className="mb-3 text-sm text-muted">
+            Ask before a required event (or within a week after, for emergencies). If the E-board approves, you&apos;re marked excused
+            and it doesn&apos;t count against you.
+          </p>
+          <ExcuseForm events={canAsk} />
+        </section>
+        <section className="card min-w-0 flex-[2_1_380px]">
+          <h2 className="section-title mb-2">Your excuse requests</h2>
+          {excuses.length === 0 && <p className="text-sm text-muted">You haven&apos;t asked for any.</p>}
+          <ul>
+            {excuses.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#efeaf5] py-2.5 first:border-t-0">
+                <div className="min-w-0 flex-[1_1_220px]">
+                  <p className="text-sm font-semibold">
+                    {x.event?.title ?? "Deleted event"}
+                    {x.event && (
+                      <span className="font-normal text-muted"> · {fmtDate(x.event.starts_at, { month: "short", day: "numeric" })}</span>
+                    )}
+                  </p>
+                  <p className="text-sm text-muted">{x.reason}</p>
+                </div>
+                <ExcuseStatusTag status={x.status} />
+                {x.status === "pending" && (
+                  <form action={withdrawExcuse}>
+                    <input type="hidden" name="id" value={x.id} />
+                    <SubmitButton variant="danger" pendingLabel="Removing…" confirm="Take back this excuse request?">
+                      Take back
+                    </SubmitButton>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
       <section className="card">
         <h2 className="section-title mb-2">Recent events</h2>
         {events.length === 0 && <p className="text-sm text-muted">No events yet.</p>}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { AttendanceStatus, EventKind, HoursStatus } from "@/lib/data";
+import type { AttendanceStatus, EventKind, ExcuseStatus, HoursStatus } from "@/lib/data";
 
 export const KIND_LABEL: Record<EventKind, string> = {
   chapter: "Chapter",
@@ -42,6 +42,12 @@ export function StatusTag({ status }: { status: AttendanceStatus | undefined }) 
   if (status === "excused") return <Tag tone="gold">Excused</Tag>;
   if (status === "absent") return <Tag tone="red">Absent</Tag>;
   return <Tag tone="gray">Not recorded</Tag>;
+}
+
+export function ExcuseStatusTag({ status }: { status: ExcuseStatus }) {
+  if (status === "approved") return <Tag tone="blue">Excused</Tag>;
+  if (status === "denied") return <Tag tone="red">Not excused</Tag>;
+  return <Tag tone="gold">Waiting for E-board</Tag>;
 }
 
 export function HoursStatusTag({ status }: { status: HoursStatus }) {

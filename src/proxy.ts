@@ -16,5 +16,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|_next/static|_next/image|favicon.ico|crest.jpg|gallery/).*)"],
+  // Not behind the sign-in: the login pages, static files, app icons, link-preview image,
+  // and the calendar feed (/calendar.ics checks its own secret key, since phone calendars can't sign in).
+  matcher: [
+    "/((?!login|_next/static|_next/image|favicon.ico|crest.jpg|gallery/|icon-|apple-icon|opengraph-image|manifest.webmanifest|calendar.ics).*)",
+  ],
 };

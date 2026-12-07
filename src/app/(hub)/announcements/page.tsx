@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Loading, PageHeader, Tag } from "@/components/ui";
 import { PostBody } from "@/components/PostBody";
+import { SubmitButton } from "@/components/SubmitButton";
 import { requireViewer } from "@/lib/session";
 import { listAnnouncements, type Announcement } from "@/lib/data";
 import { fmtDate } from "@/lib/time";
@@ -103,11 +104,13 @@ function Post({ post: p, eboard }: { post: Announcement; eboard: boolean }) {
           <form action={setPinned}>
             <input type="hidden" name="id" value={p.id} />
             <input type="hidden" name="pinned" value={p.pinned ? "false" : "true"} />
-            <button className={`${btn} text-brand hover:bg-brand-soft`}>{p.pinned ? "Unpin" : "Pin"}</button>
+            <SubmitButton pendingLabel={p.pinned ? "Unpinning…" : "Pinning…"}>{p.pinned ? "Unpin" : "Pin"}</SubmitButton>
           </form>
           <form action={deleteAnnouncement}>
             <input type="hidden" name="id" value={p.id} />
-            <button className={`${btn} text-rose-ink hover:bg-rose-soft`}>Delete</button>
+            <SubmitButton variant="danger" pendingLabel="Deleting…" confirm={`Delete "${p.title}"? This can't be undone.`}>
+              Delete
+            </SubmitButton>
           </form>
         </div>
       )}

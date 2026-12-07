@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { checkPassword } from "@/lib/passwords";
 import { clearSession, newSession, readSession, writeSession } from "@/lib/session";
 import { getMember, isUuid } from "@/lib/data";
+import { safeNext } from "@/lib/profile";
 
 export type FormState = { error?: string };
 
@@ -31,8 +32,10 @@ export async function chooseMember(form: FormData): Promise<void> {
   const jar = await cookies();
   const next = jar.get("rt_next")?.value ?? "";
   jar.delete("rt_next");
-  // Only follow paths on this site ("/checkin/..."), never "//other-site.com".
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
+  const target = safeNext(next);
+  // First time in: ask for email, birthday and graduation once, then carry on.
+  if (!member.profile_completed_at) redirect(`/welcome?next=${encodeURIComponent(target)}`);
+  redirect(target);
 }
 
 export async function signOut(): Promise<void> {

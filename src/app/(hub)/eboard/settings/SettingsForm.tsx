@@ -56,6 +56,37 @@ export function SettingsForm({ settings: s }: { settings: Settings }) {
       </section>
 
       <section className="card flex flex-col gap-3">
+        <h2 className="section-title">Google Calendar</h2>
+        <p className="text-sm text-muted">
+          Show the chapter&apos;s existing Google Calendar on the hub calendar and dashboard. Its events are read-only here, so keep
+          editing them in Google. Events that need attendance or QR check-in should be added on the hub calendar.
+        </p>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Secret address in iCal format
+          <input
+            name="google_calendar_url"
+            type="url"
+            className="field"
+            defaultValue={s.google_calendar_url ?? ""}
+            placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
+          />
+        </label>
+        <details className="text-sm text-muted">
+          <summary className="cursor-pointer font-semibold text-navy">Where do I find this?</summary>
+          <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5">
+            <li>On a computer, open Google Calendar with the account that owns the chapter calendar.</li>
+            <li>In the left list, hover the chapter calendar → ⋮ → <b>Settings and sharing</b>.</li>
+            <li>
+              Scroll to <b>Integrate calendar</b> and copy <b>Secret address in iCal format</b> (the one ending in{" "}
+              <code>basic.ics</code>).
+            </li>
+            <li>Paste it here and save. Leave the box empty to stop showing it.</li>
+          </ol>
+          <p className="mt-2">Keep this link private: anyone with it can read the calendar.</p>
+        </details>
+      </section>
+
+      <section className="card flex flex-col gap-3">
         <h2 className="section-title">Dues</h2>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           Chapter Venmo username

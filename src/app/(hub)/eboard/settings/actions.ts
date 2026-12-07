@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireEboard } from "@/lib/session";
 import { db } from "@/lib/db";
+import { normalizeCalendarUrl } from "@/lib/gcal";
 
 export type SettingsState = { error?: string; saved?: boolean };
 
@@ -23,6 +24,11 @@ export async function saveSettings(_prev: SettingsState, form: FormData): Promis
   if (!Number.isInteger(pct) || pct < 0 || pct > 100) return { error: "Attendance requirement must be 0–100%." };
   if (!Number.isFinite(hours) || hours < 0 || hours > 500) return { error: "Volunteer hours must be a number from 0 to 500." };
   if (!/^[A-Za-z0-9_-]{2,40}$/.test(venmo)) return { error: "Enter the Venmo username, like dsprhotau." };
+  const gcalRaw = text(form, "google_calendar_url");
+  const gcal = gcalRaw ? normalizeCalendarUrl(gcalRaw) : null;
+  if (gcalRaw && !gcal) {
+    return { error: "That calendar link doesn't look right. Use the \"Secret address in iCal format\" from Google Calendar's settings." };
+  }
 
   const r = await db()
     .from("chapter_settings")
@@ -36,6 +42,7 @@ export async function saveSettings(_prev: SettingsState, form: FormData): Promis
       service_hours_due: hoursDue || null,
       hours_need_approval: form.get("hours_need_approval") === "on",
       venmo_handle: venmo,
+      google_calendar_url: gcal,
       updated_at: new Date().toISOString(),
     });
   if (r.error) {

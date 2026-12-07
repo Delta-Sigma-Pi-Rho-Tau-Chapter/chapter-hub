@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import { Suspense } from "react";
 import Link from "next/link";
 import { HoursStatusTag, Loading, PageHeader } from "@/components/ui";
@@ -82,9 +83,9 @@ async function Hours() {
                 {e.status === "pending" && (
                   <form action={deleteHours}>
                     <input type="hidden" name="id" value={e.id} />
-                    <button className="min-h-9 rounded-lg border border-line px-3 text-sm font-semibold text-rose-ink hover:bg-rose-soft">
+                    <SubmitButton variant="danger" pendingLabel="Removing…" confirm="Remove this entry?">
                       Remove
-                    </button>
+                    </SubmitButton>
                   </form>
                 )}
               </li>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import { Suspense } from "react";
 import { Loading, PageHeader } from "@/components/ui";
 import { requireEboard } from "@/lib/session";
@@ -84,12 +85,14 @@ async function Ledger() {
                               <form action={setPaid}>
                                 <input type="hidden" name="id" value={r.id} />
                                 <input type="hidden" name="paid" value={r.paid ? "false" : "true"} />
-                                <button
-                                  aria-label={`${m.name}, ${c.title}: ${r.paid ? "paid. Mark unpaid" : "unpaid. Mark paid"}`}
+                                <SubmitButton
+                                  variant="none"
+                                  pendingLabel="Saving…"
+                                  ariaLabel={`${m.name}, ${c.title}: ${r.paid ? "paid. Mark unpaid" : "unpaid. Mark paid"}`}
                                   className={`tag min-h-8 ${r.paid ? "bg-navy-soft text-navy" : "bg-rose-soft text-rose-ink"}`}
                                 >
                                   {r.paid ? "Paid" : "Unpaid"}
-                                </button>
+                                </SubmitButton>
                               </form>
                             ) : (
                               <span className="text-muted">—</span>

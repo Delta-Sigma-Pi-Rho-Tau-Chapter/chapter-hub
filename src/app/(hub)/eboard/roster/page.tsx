@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { fmtBirthday, fmtGraduation } from "@/lib/profile";
+import { SubmitButton } from "@/components/SubmitButton";
 import { Suspense } from "react";
 import { Loading, PageHeader, Tag } from "@/components/ui";
 import { requireEboard } from "@/lib/session";
 import { listMembers } from "@/lib/data";
-import { addMember, setMemberActive } from "../actions";
+import { addMember, setMemberActive, setMemberEboard } from "../actions";
 
 export const metadata: Metadata = { title: "Roster" };
 
@@ -16,7 +18,7 @@ export default function RosterPage() {
 }
 
 async function Roster() {
-  await requireEboard();
+  const { member: viewer } = await requireEboard();
   const members = await listMembers({ includeInactive: true });
   const active = members.filter((m) => m.active);
   const inactive = members.filter((m) => !m.active);
@@ -45,15 +47,16 @@ async function Roster() {
             <input name="is_eboard" type="checkbox" className="size-[18px]" />
             On the E-board
           </label>
+          <p className="text-sm text-muted">E-board members see the E-board tab. They still need the E-board password to use it.</p>
           <button className="btn-primary">Add to roster</button>
         </form>
         <section className="card min-w-0 flex-[2_1_440px]">
           <h2 className="section-title mb-2">Active</h2>
-          <MemberList members={active} />
+          <MemberList members={active} me={viewer.id} />
           {inactive.length > 0 && (
             <>
               <h2 className="section-title mb-2 mt-6">Inactive (graduated or left)</h2>
-              <MemberList members={inactive} />
+              <MemberList members={inactive} me={viewer.id} />
             </>
           )}
         </section>
@@ -62,22 +65,45 @@ async function Roster() {
   );
 }
 
-function MemberList({ members }: { members: Awaited<ReturnType<typeof listMembers>> }) {
+function MemberList({ members, me }: { members: Awaited<ReturnType<typeof listMembers>>; me: string }) {
   return (
     <ul>
       {members.map((m) => (
         <li key={m.id} className="flex flex-wrap items-center gap-3 border-t border-[#efeaf5] py-2.5">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">{m.name}</p>
-            <p className="text-sm text-muted">{[m.position, m.email].filter(Boolean).join(" · ") || "Brother"}</p>
+            <p className="text-sm text-muted">{[
+                m.position ?? "Brother",
+                m.email,
+                m.graduation && `Class of ${fmtGraduation(m.graduation)}`,
+                m.birthday && `🎂 ${fmtBirthday(m.birthday)}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              {!m.profile_completed_at && m.active && " · profile not filled in yet"}</p>
           </div>
           {m.is_eboard && <Tag tone="purple">E-board</Tag>}
+          {m.id !== me && m.active && (
+            <form action={setMemberEboard}>
+              <input type="hidden" name="id" value={m.id} />
+              <input type="hidden" name="is_eboard" value={m.is_eboard ? "false" : "true"} />
+              <SubmitButton
+                pendingLabel="Saving…"
+                confirm={m.is_eboard ? `Take ${m.name} off E-board? They lose the E-board tab right away.` : undefined}
+              >
+                {m.is_eboard ? "Remove from E-board" : "Make E-board"}
+              </SubmitButton>
+            </form>
+          )}
           <form action={setMemberActive}>
             <input type="hidden" name="id" value={m.id} />
             <input type="hidden" name="active" value={m.active ? "false" : "true"} />
-            <button className="min-h-9 rounded-lg border border-line px-3 text-sm font-semibold text-brand hover:bg-brand-soft">
+            <SubmitButton
+              pendingLabel="Saving…"
+              confirm={m.active ? `Deactivate ${m.name}? They'll disappear from the sign-in list. Their history stays.` : undefined}
+            >
               {m.active ? "Deactivate" : "Reactivate"}
-            </button>
+            </SubmitButton>
           </form>
         </li>
       ))}

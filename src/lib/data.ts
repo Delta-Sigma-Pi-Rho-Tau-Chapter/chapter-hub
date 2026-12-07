@@ -9,6 +9,9 @@ export type Member = {
   position: string | null;
   is_eboard: boolean;
   active: boolean;
+  birthday: string | null; // yyyy-mm-dd
+  graduation: string | null; // yyyy-mm-01, the month they expect to graduate
+  profile_completed_at: string | null;
 };
 
 export type EventKind = "chapter" | "social" | "service" | "professional" | "deadline" | "rush";
@@ -28,7 +31,7 @@ export type Charge = { id: string; title: string; amount_cents: number; due_date
 
 export type MyCharge = { id: string; paid: boolean; paid_at: string | null; charge: Charge };
 
-const MEMBER_COLS = "id, name, email, position, is_eboard, active";
+const MEMBER_COLS = "id, name, email, position, is_eboard, active, birthday, graduation, profile_completed_at";
 const EVENT_COLS = "id, title, kind, starts_at, location, attendance_required";
 
 // ---------- Members ----------
@@ -174,6 +177,7 @@ export type Settings = {
   service_hours_due: string | null;
   hours_need_approval: boolean;
   venmo_handle: string;
+  google_calendar_url: string | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -185,13 +189,14 @@ export const DEFAULT_SETTINGS: Settings = {
   service_hours_due: null,
   hours_need_approval: true,
   venmo_handle: "dsprhotau",
+  google_calendar_url: null,
 };
 
 export async function getSettings(): Promise<Settings> {
   const r = await db()
     .from("chapter_settings")
     .select(
-      "semester_name, semester_start, semester_end, attendance_min_pct, service_hours_required, service_hours_due, hours_need_approval, venmo_handle",
+      "semester_name, semester_start, semester_end, attendance_min_pct, service_hours_required, service_hours_due, hours_need_approval, venmo_handle, google_calendar_url",
     )
     .eq("id", 1)
     .maybeSingle();
@@ -280,4 +285,122 @@ export async function listAnnouncements(limit: number): Promise<Announcement[]> 
 
 export function isUuid(id: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+}
+
+// ---------- Excuse requests ----------
+
+export type ExcuseStatus = "pending" | "approved" | "denied";
+
+export type Excuse = {
+  id: string;
+  event_id: string;
+  member_id: string;
+  reason: string;
+  status: ExcuseStatus;
+  created_at: string;
+  reviewed_at: string | null;
+  event: { title: string; starts_at: string } | null;
+};
+
+const EXCUSE_COLS = "id, event_id, member_id, reason, status, created_at, reviewed_at, event:events(title, starts_at)";
+
+export async function excusesForMember(memberId: string): Promise<Excuse[]> {
+  const r = await db()
+    .from("excuse_requests")
+    .select(EXCUSE_COLS)
+    .eq("member_id", memberId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  return check(r) as unknown as Excuse[];
+}
+
+export async function listExcuses(opts: { status?: ExcuseStatus; limit?: number } = {}): Promise<Excuse[]> {
+  let q = db().from("excuse_requests").select(EXCUSE_COLS).order("created_at", { ascending: !!opts.status });
+  if (opts.status) q = q.eq("status", opts.status);
+  else q = q.neq("status", "pending");
+  return check(await q.limit(opts.limit ?? 100)) as unknown as Excuse[];
+}
+
+export async function countPending(table: "excuse_requests" | "volunteer_hours"): Promise<number> {
+  const r = await db().from(table).select("id", { count: "exact", head: true }).eq("status", "pending");
+  if (r.error) return 0;
+  return r.count ?? 0;
+}
+
+/** Required events a brother can still ask to be excused from: the past week through the next two months. */
+export async function excusableEvents(): Promise<ChapterEvent[]> {
+  const events = await listEventsBetween(
+    new Date(Date.now() - 7 * 86_400_000).toISOString(),
+    new Date(Date.now() + 60 * 86_400_000).toISOString(),
+  );
+  return events.filter((e) => e.attendance_required);
+}
+
+// ---------- Polls ----------
+
+export type PollOption = { id: string; label: string; position: number };
+
+export type Poll = {
+  id: string;
+  question: string;
+  details: string | null;
+  allow_multiple: boolean;
+  closes_at: string | null;
+  created_at: string;
+  options: PollOption[];
+};
+
+export type PollVote = { poll_id: string; option_id: string; member_id: string };
+
+export function isPollOpen(p: Pick<Poll, "closes_at">): boolean {
+  return p.closes_at === null || new Date(p.closes_at).getTime() > Date.now();
+}
+
+export async function listPolls(limit: number): Promise<Poll[]> {
+  const r = await db()
+    .from("polls")
+    .select("id, question, details, allow_multiple, closes_at, created_at, options:poll_options(id, label, position)")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  const polls = check(r) as Poll[];
+  for (const p of polls) p.options.sort((a, b) => a.position - b.position);
+  return polls;
+}
+
+export async function votesForPolls(pollIds: string[]): Promise<PollVote[]> {
+  if (pollIds.length === 0) return [];
+  const r = await db().from("poll_votes").select("poll_id, option_id, member_id").in("poll_id", pollIds);
+  return check(r) as PollVote[];
+}
+
+/** Open polls this brother hasn't voted in yet. */
+export async function unvotedPolls(memberId: string): Promise<Poll[]> {
+  const open = (await listPolls(20)).filter(isPollOpen);
+  if (open.length === 0) return [];
+  const r = await db()
+    .from("poll_votes")
+    .select("poll_id")
+    .eq("member_id", memberId)
+    .in("poll_id", open.map((p) => p.id));
+  const voted = new Set((check(r) as { poll_id: string }[]).map((v) => v.poll_id));
+  return open.filter((p) => !voted.has(p.id));
+}
+
+// ---------- Birthdays ----------
+
+/** Active brothers whose birthday falls in the next `days` days (today included), soonest first. */
+export async function upcomingBirthdays(today: string, days: number): Promise<{ name: string; birthday: string; inDays: number }[]> {
+  const r = await db().from("members").select("name, birthday").eq("active", true).not("birthday", "is", null);
+  const rows = check(r) as { name: string; birthday: string }[];
+  const base = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));
+  const out: { name: string; birthday: string; inDays: number }[] = [];
+  for (const m of rows) {
+    const mo = +m.birthday.slice(5, 7) - 1;
+    const d = +m.birthday.slice(8, 10);
+    let next = Date.UTC(+today.slice(0, 4), mo, d);
+    if (next < base) next = Date.UTC(+today.slice(0, 4) + 1, mo, d);
+    const inDays = Math.round((next - base) / 86_400_000);
+    if (inDays < days) out.push({ ...m, inDays });
+  }
+  return out.sort((a, b) => a.inDays - b.inDays || a.name.localeCompare(b.name));
 }

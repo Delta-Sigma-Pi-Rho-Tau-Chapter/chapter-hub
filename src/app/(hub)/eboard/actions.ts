@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { checkPassword, passwordVersion } from "@/lib/passwords";
-import { EBOARD_HOURS, readSession, requireEboard, requireViewer, writeSession } from "@/lib/session";
+import { readSession, requireEboard, requireViewer, writeSession } from "@/lib/session";
 import { db, check } from "@/lib/db";
 import { isUuid, listMembers, type AttendanceStatus, type EventKind } from "@/lib/data";
 import { dayKey, njLocalToIso } from "@/lib/time";
@@ -15,14 +15,16 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
 // ---------- Lock / unlock ----------
 
 export async function unlockEboard(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireViewer();
+  const { officer } = await requireViewer();
+  if (!officer) return { error: "Only brothers marked as E-board on the roster can unlock this." };
   const session = await readSession();
   if (!session) redirect("/login");
   if (!checkPassword("eboard", String(form.get("password") ?? ""))) {
     await pause(800);
     return { error: "That isn't the E-board password." };
   }
-  await writeSession({ ...session, e: Date.now() + EBOARD_HOURS * 3_600_000, ev: passwordVersion("eboard") });
+  // Stays unlocked for as long as this device stays signed in (until Sign out or 30 days).
+  await writeSession({ ...session, e: session.exp, ev: passwordVersion("eboard") });
   redirect("/eboard");
 }
 
@@ -56,6 +58,15 @@ export async function setMemberActive(form: FormData): Promise<void> {
   const id = text(form, "id");
   if (!isUuid(id)) return;
   check(await db().from("members").update({ active: form.get("active") === "true" }).eq("id", id));
+  revalidatePath("/eboard/roster");
+}
+
+/** Adds or removes someone from the E-board list (who sees the E-board tab). */
+export async function setMemberEboard(form: FormData): Promise<void> {
+  const { member } = await requireEboard();
+  const id = text(form, "id");
+  if (!isUuid(id) || id === member.id) return; // nobody removes themselves by accident
+  check(await db().from("members").update({ is_eboard: form.get("is_eboard") === "true" }).eq("id", id));
   revalidatePath("/eboard/roster");
 }
 

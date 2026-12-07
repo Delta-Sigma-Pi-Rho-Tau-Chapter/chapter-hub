@@ -8,14 +8,14 @@ import { passwordVersion } from "./passwords";
 import { getMember, type Member } from "./data";
 
 const COOKIE = "rt_session";
+/** How long a device stays signed in. An officer's E-board unlock lasts exactly as long. */
 export const SESSION_DAYS = 30;
-export const EBOARD_HOURS = 12;
 
 /** What the login cookie holds. It is signed, so it can't be edited in the browser. */
 export type Session = {
   v: string; // chapter password version
   m: string | null; // chosen member id
-  e: number; // E-board unlocked until (ms), 0 = locked
+  e: number; // E-board unlocked until (ms), 0 = locked. Set to the sign-in's own expiry when unlocked.
   ev: string; // E-board password version at unlock
   exp: number; // cookie expiry (ms)
 };
@@ -78,7 +78,12 @@ export function newSession(): Session {
   return { v: passwordVersion("chapter"), m: null, e: 0, ev: "", exp: Date.now() + SESSION_DAYS * 86_400_000 };
 }
 
-export type Viewer = { member: Member; eboard: boolean };
+/**
+ * officer: on the roster as E-board, so they see the E-board tab.
+ * eboard: an officer who has also entered the E-board password on this device. Names are picked,
+ * not proven, so the password is what actually guards the officer tools.
+ */
+export type Viewer = { member: Member; officer: boolean; eboard: boolean };
 
 /**
  * The signed-in brother. Sends people to /login if they haven't entered the chapter
@@ -91,8 +96,9 @@ export const requireViewer = cache(async (): Promise<Viewer> => {
   if (!s.m) redirect("/login/who");
   const member = await getMember(s.m);
   if (!member || !member.active) redirect("/login/who");
-  const eboard = s.e > Date.now() && s.ev === passwordVersion("eboard");
-  return { member, eboard };
+  const officer = member.is_eboard;
+  const eboard = officer && s.e > Date.now() && s.ev === passwordVersion("eboard");
+  return { member, officer, eboard };
 });
 
 /** Like requireViewer, but also needs the E-board password to have been entered. */

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Loading, PageHeader, Tag } from "@/components/ui";
-import { requireViewer, EBOARD_HOURS } from "@/lib/session";
+import { requireViewer, SESSION_DAYS } from "@/lib/session";
 import { UnlockForm } from "./UnlockForm";
 
 export const metadata: Metadata = { title: "E-board" };
@@ -17,7 +17,9 @@ export default function EboardPage() {
 
 const TOOLS = [
   { href: "/eboard/standing", title: "Standing", body: "Who's behind on attendance, volunteer hours or dues this semester." },
+  { href: "/eboard/excuses", title: "Excuse requests", body: "Approve or deny brothers who asked to miss a required event." },
   { href: "/eboard/hours", title: "Volunteer hours", body: "Approve hours brothers logged, or log hours for a group event." },
+  { href: "/polls", title: "Polls", body: "Ask the chapter: date-night spots, mixer dates, anything with options." },
   { href: "/announcements", title: "Announcements", body: "Post announcements and newsletters. Pin the important ones." },
   { href: "/eboard/dues", title: "Dues ledger", body: "Create charges for the chapter and mark who has paid." },
   { href: "/attendance", title: "Take attendance", body: "Open an event's QR check-in and mark excused absences." },
@@ -27,7 +29,19 @@ const TOOLS = [
 ];
 
 async function Eboard() {
-  const { eboard } = await requireViewer();
+  const { officer, eboard } = await requireViewer();
+
+  if (!officer) {
+    return (
+      <section className="card mx-auto mt-6 flex w-full max-w-md flex-col gap-3">
+        <h1 className="text-xl font-extrabold text-brand">For E-board members</h1>
+        <p className="text-sm leading-relaxed">
+          This section is for officers. If you&apos;re on the E-board and seeing this, ask the President or VP of Chapter
+          Operations to mark you as E-board on the roster.
+        </p>
+      </section>
+    );
+  }
 
   if (!eboard) {
     return (
@@ -44,7 +58,8 @@ async function Eboard() {
         </p>
         <UnlockForm />
         <p className="text-sm text-muted">
-          Stays unlocked on this device for {EBOARD_HOURS} hours. The President changes this password when officers turn over.
+          You only enter this once per device. It stays unlocked as long as you stay signed in (up to {SESSION_DAYS} days, or until you sign out).
+          The President changes this password when officers turn over.
         </p>
       </section>
     );
@@ -53,7 +68,7 @@ async function Eboard() {
   return (
     <>
       <PageHeader eyebrow="Officers" title="E-board">
-        <Tag tone="purple">Unlocked for {EBOARD_HOURS} hours</Tag>
+        <Tag tone="purple">Unlocked on this device</Tag>
       </PageHeader>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
         {TOOLS.map((t) => (
@@ -64,7 +79,7 @@ async function Eboard() {
         ))}
       </div>
       <p className="text-sm text-muted">
-        Coming later: polls, semester objectives, weekly reports, meeting minutes, proposals and the feedback inbox.
+        Coming later: semester objectives, weekly reports, meeting minutes, proposals and the feedback inbox.
       </p>
     </>
   );

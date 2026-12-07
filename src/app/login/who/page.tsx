@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { LoginFrame } from "../LoginFrame";
-import { chooseMember } from "../actions";
+import { MemberSearch } from "./MemberSearch";
 import { readSession } from "@/lib/session";
 import { listMembers } from "@/lib/data";
 import { isDbConfigured } from "@/lib/db";
@@ -34,19 +34,5 @@ async function MemberPicker() {
   if (members.length === 0) {
     return <p className="text-sm">The roster is empty. Run supabase/seed.sql or add members in Supabase (see SETUP.md).</p>;
   }
-  return (
-    <form action={chooseMember} className="grid max-h-[60vh] grid-cols-2 gap-2 overflow-y-auto">
-      {members.map((m) => (
-        <button
-          key={m.id}
-          type="submit"
-          name="memberId"
-          value={m.id}
-          className="min-h-12 rounded-lg border border-line bg-white px-3 text-left text-sm font-semibold hover:border-brand hover:bg-brand-soft"
-        >
-          {m.name}
-        </button>
-      ))}
-    </form>
-  );
+  return <MemberSearch members={members.map((m) => ({ id: m.id, name: m.name }))} />;
 }

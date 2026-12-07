@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -61,14 +62,16 @@ async function TakeAttendance({ params }: Props) {
                   <input type="hidden" name="event_id" value={event.id} />
                   <input type="hidden" name="member_id" value={m.id} />
                   {BUTTONS.map((b) => (
-                    <button
+                    <SubmitButton
                       key={b.status}
                       name="status"
                       value={b.status}
+                      variant="none"
+                      pendingLabel="…"
                       className="min-h-9 rounded-md border border-line px-2.5 text-xs font-semibold text-brand hover:bg-brand-soft"
                     >
                       {b.label}
-                    </button>
+                    </SubmitButton>
                   ))}
                 </form>
               </li>
