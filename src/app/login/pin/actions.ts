@@ -17,7 +17,7 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
 
 /** PIN accepted: remember it on this device (and unlock officer tools), then carry on. */
 async function signIn(session: Session, member: Member, pinHash: string, next: string): Promise<never> {
-  // Lasts as long as this device stays signed in (30 days, or until Sign out).
+  // Lasts as long as this device stays signed in (90 days, or until Sign out).
   await writeSession({ ...session, ev: pinVersion(pinHash), e: member.is_eboard ? session.exp : 0 });
   revalidatePath("/", "layout");
   // The one-time profile screen comes next if it's still needed.

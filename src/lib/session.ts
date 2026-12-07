@@ -10,7 +10,8 @@ import { accessFor, type Area } from "@/config/access";
 
 const COOKIE = "rt_session";
 /** How long a device stays signed in. An officer's E-board unlock lasts exactly as long. */
-export const SESSION_DAYS = 30;
+// About a semester. A lost phone stays signed in until then: resetting that brother's PIN on the roster signs it out.
+export const SESSION_DAYS = 90;
 
 /** What the login cookie holds. It is signed, so it can't be edited in the browser. */
 export type Session = {
