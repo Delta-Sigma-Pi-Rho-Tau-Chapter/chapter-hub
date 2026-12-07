@@ -415,8 +415,8 @@ export async function getPinState(memberId: string): Promise<PinState> {
   return (check(r) as PinState | null) ?? { pin_hash: null, pin_failed: 0, pin_locked_until: null };
 }
 
-/** Which officers have set a PIN (for the roster). */
+/** Which brothers have made a PIN (for the roster). */
 export async function membersWithPin(): Promise<Set<string>> {
-  const r = await db().from("members").select("id").eq("is_eboard", true).not("pin_hash", "is", null);
+  const r = await db().from("members").select("id").not("pin_hash", "is", null);
   return new Set((check(r) as { id: string }[]).map((m) => m.id));
 }

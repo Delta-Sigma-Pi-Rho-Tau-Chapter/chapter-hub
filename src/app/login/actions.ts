@@ -27,18 +27,14 @@ export async function chooseMember(form: FormData): Promise<void> {
   const id = String(form.get("memberId") ?? "");
   const member = isUuid(id) ? await getMember(id) : null;
   if (!member || !member.active) redirect("/login/who");
-  // Picking a new name always re-locks the E-board section.
+  // Picking a name never signs you in by itself: the PIN step comes next.
   await writeSession({ ...session, m: member.id, e: 0, ev: "" });
   const jar = await cookies();
   const next = jar.get("rt_next")?.value ?? "";
   jar.delete("rt_next");
-  const target = safeNext(next);
-  // Officers type their own PIN next (it unlocks their officer tools); the PIN page then sends
+  // Next, everyone types their own PIN (or makes one the first time). The PIN page then sends
   // them on to the one-time profile screen if needed.
-  if (member.is_eboard) redirect(`/login/pin?next=${encodeURIComponent(target)}`);
-  // First time in: ask for email, birthday and graduation once, then carry on.
-  if (!member.profile_completed_at) redirect(`/welcome?next=${encodeURIComponent(target)}`);
-  redirect(target);
+  redirect(`/login/pin?next=${encodeURIComponent(safeNext(next))}`);
 }
 
 export async function signOut(): Promise<void> {

@@ -3,8 +3,8 @@
 import { useActionState } from "react";
 import { createPin, enterPin, type PinFormState } from "@/app/login/pin/actions";
 
-/** Officer PIN: `create` the first time (with the shared E-board password), otherwise `enter`. */
-export function PinForm({ mode, next }: { mode: "create" | "enter"; next: string }) {
+/** A brother's PIN: `create` the first time (officers also give the shared E-board password), otherwise `enter`. */
+export function PinForm({ mode, officer = false, next }: { mode: "create" | "enter"; officer?: boolean; next: string }) {
   const [state, action, pending] = useActionState<PinFormState, FormData>(mode === "create" ? createPin : enterPin, {});
   const pinProps = {
     type: "password",
@@ -20,7 +20,7 @@ export function PinForm({ mode, next }: { mode: "create" | "enter"; next: string
   return (
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="next" value={next} />
-      {mode === "create" && (
+      {mode === "create" && officer && (
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           E-board password
           <input name="password" type="password" required autoComplete="off" className="field" />
@@ -43,7 +43,7 @@ export function PinForm({ mode, next }: { mode: "create" | "enter"; next: string
         </p>
       )}
       <button disabled={pending} className="btn-primary h-12 text-base">
-        {pending ? "Checking…" : mode === "create" ? "Save PIN and continue" : "Unlock"}
+        {pending ? "Checking…" : mode === "create" ? "Save PIN and continue" : "Continue"}
       </button>
     </form>
   );

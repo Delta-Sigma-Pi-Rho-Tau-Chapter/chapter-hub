@@ -24,8 +24,8 @@ export default function CheckinPage(props: Props) {
 }
 
 async function Checkin({ params, searchParams }: Props) {
-  const { member } = await requireViewer();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const { member } = await requireViewer();
   const event = await getEvent(id);
   if (!event) notFound();
 

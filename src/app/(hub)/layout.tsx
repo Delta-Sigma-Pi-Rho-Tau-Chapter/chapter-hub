@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AccountMenu } from "@/components/AccountMenu";
+import { BackButton } from "@/components/BackButton";
 import { MobileMenu, MobileMenuFallback } from "@/components/MobileMenu";
 import { NavLinks, NavLinksFallback } from "@/components/NavLinks";
 import { requireViewer } from "@/lib/session";
@@ -12,7 +13,7 @@ function Brand({ small }: { small?: boolean }) {
       <Image src="/crest.jpg" alt="" width={small ? 36 : 44} height={small ? 36 : 44} className="rounded-full bg-white" />
       <span>
         <span className="block font-bold">Rho Tau</span>
-        <span className="block text-xs text-[#d9ccea]">Rutgers · Chapter Hub</span>
+        <span className="brand-sub block text-xs text-[#d9ccea]">Rutgers · Chapter Hub</span>
       </span>
     </Link>
   );
@@ -45,8 +46,12 @@ export default function HubLayout({ children }: LayoutProps<"/">) {
         </Suspense>
       </aside>
       <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 md:p-8">
-        {/* Computers: signed-in name and sign out in the top-right corner */}
-        <div className="-mb-3 -mt-2 hidden justify-end md:flex">
+        {/* Computers: back on the left; signed-in name and sign out in the top-right corner */}
+        <div className="-mb-3 -mt-2 hidden items-center justify-between md:flex">
+          <Suspense fallback={<span />}>
+            <BackButton tone="light" />
+          </Suspense>
+          <span className="flex-1" />
           <Suspense fallback={<div className="h-11" />}>
             <Account tone="light" />
           </Suspense>

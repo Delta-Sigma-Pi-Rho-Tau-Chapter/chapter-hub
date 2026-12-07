@@ -47,7 +47,7 @@ export async function setMemberActive(form: FormData): Promise<void> {
 }
 
 /** Adds or removes someone from the E-board list (who sees the E-board tab). */
-/** Clears an officer's PIN (forgotten, or a new officer). They make a new one with the E-board password. */
+/** Clears a brother's PIN (forgotten, or someone else made it). They make a new one next time they pick their name. */
 export async function resetPin(form: FormData): Promise<void> {
   await requireAccess("roster");
   const id = text(form, "id");

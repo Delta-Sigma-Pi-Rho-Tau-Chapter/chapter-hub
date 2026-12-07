@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { BackButton } from "./BackButton";
 
 /** Phone-only top bar: the brand on the left; the account button and a Menu button (opens the links) on the right. */
 export function MobileMenu({ brand, account, children }: { brand: ReactNode; account: ReactNode; children: ReactNode }) {
@@ -22,7 +23,7 @@ export function MobileMenu({ brand, account, children }: { brand: ReactNode; acc
   }, [open]);
 
   return (
-    <MobileBar brand={brand} account={account} open={open} onToggle={() => setOpen((o) => !o)}>
+    <MobileBar brand={brand} account={account} back open={open} onToggle={() => setOpen((o) => !o)}>
       {children}
     </MobileBar>
   );
@@ -36,12 +37,14 @@ export function MobileMenuFallback({ brand }: { brand: ReactNode }) {
 function MobileBar({
   brand,
   account,
+  back,
   open,
   onToggle,
   children,
 }: {
   brand: ReactNode;
   account?: ReactNode;
+  back?: boolean;
   open: boolean;
   onToggle?: () => void;
   children?: ReactNode;
@@ -49,8 +52,12 @@ function MobileBar({
   return (
     <header className="sticky top-0 z-20 bg-brand text-white md:hidden">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-        {brand}
-        <div className="flex items-center gap-2">
+        {/* Below the dashboard, a back arrow; the brand drops its subtitle on narrow phones to make room. */}
+        <div className="flex min-w-0 items-center gap-1 [&_.brand-sub]:hidden min-[400px]:[&_.brand-sub]:block">
+          {back && <BackButton tone="dark" />}
+          {brand}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
           {account}
           <button
             type="button"

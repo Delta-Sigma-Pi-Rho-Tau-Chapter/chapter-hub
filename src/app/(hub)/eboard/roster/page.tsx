@@ -47,7 +47,7 @@ async function Roster() {
             <input name="is_eboard" type="checkbox" className="size-[18px]" />
             On the E-board
           </label>
-          <p className="text-sm text-muted">E-board members see the E-board tab and unlock it with their own PIN (made once with the E-board password).</p>
+          <p className="text-sm text-muted">E-board members see the E-board tab. Their PIN unlocks it (they make it once with the E-board password).</p>
           <button className="btn-primary">Add to roster</button>
         </form>
         <section className="card min-w-0 flex-[2_1_440px]">
@@ -83,13 +83,13 @@ function MemberList({ members, me, pins }: { members: Awaited<ReturnType<typeof 
               {!m.profile_completed_at && m.active && " · profile not filled in yet"}</p>
           </div>
           {m.is_eboard && <Tag tone="purple">E-board</Tag>}
-          {m.is_eboard && m.active && (pins.has(m.id) ? <Tag tone="blue">PIN set</Tag> : <Tag tone="gray">No PIN yet</Tag>)}
-          {m.is_eboard && pins.has(m.id) && (
+          {m.active && (pins.has(m.id) ? <Tag tone="blue">PIN set</Tag> : <Tag tone="gray">No PIN yet</Tag>)}
+          {pins.has(m.id) && (
             <form action={resetPin}>
               <input type="hidden" name="id" value={m.id} />
               <SubmitButton
                 pendingLabel="Resetting…"
-                confirm={`Reset ${m.name}'s PIN? They're locked out of officer tools on every device until they make a new one with the E-board password.`}
+                confirm={`Reset ${m.name}'s PIN? They're signed out on every device and make a new PIN the next time they pick their name.`}
               >
                 Reset PIN
               </SubmitButton>

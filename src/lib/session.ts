@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -17,7 +17,7 @@ export type Session = {
   v: string; // chapter password version
   m: string | null; // chosen member id
   e: number; // E-board unlocked until (ms), 0 = locked. Set to the sign-in's own expiry when unlocked.
-  ev: string; // fingerprint of the officer's PIN at unlock (resetting the PIN locks every device)
+  ev: string; // fingerprint of the brother's PIN once typed on this device (resetting the PIN signs out every device)
   exp: number; // cookie expiry (ms)
 };
 
@@ -81,31 +81,52 @@ export function newSession(): Session {
 
 /**
  * officer: on the roster as E-board, so they see the E-board tab.
- * eboard: an officer who has also entered the E-board password on this device. Names are picked,
- * not proven, so each officer's own PIN is what actually guards the officer tools.
+ * eboard: an officer whose officer tools are unlocked on this device (their PIN, not locked by hand).
  */
 export type Viewer = { member: Member; officer: boolean; eboard: boolean; can: Record<Area, boolean> };
 
 /**
- * The signed-in brother. Sends people to /login if they haven't entered the chapter
- * password, or to /login/who if they haven't picked their name. Call it in every page
- * and every action that reads or changes chapter data.
+ * Signed in and picked a name, but the PIN hasn't been checked yet. Only the PIN screen and its
+ * actions use this; everything else uses requireViewer.
+ */
+export const requireChosenMember = cache(async (): Promise<{ session: Session; member: Member }> => {
+  const session = await readSession();
+  if (!session) redirect("/login");
+  if (!session.m) redirect("/login/who");
+  const member = await getMember(session.m);
+  if (!member || !member.active) redirect("/login/who");
+  return { session, member };
+});
+
+/** Has this brother typed their current PIN on this device? */
+export async function pinTypedHere(session: Session, memberId: string): Promise<boolean> {
+  const { pin_hash } = await getPinState(memberId);
+  return pin_hash !== null && session.ev !== "" && session.ev === pinVersion(pin_hash);
+}
+
+/**
+ * The signed-in brother. Sends people to /login if they haven't entered the chapter password,
+ * /login/who if they haven't picked their name, or /login/pin if they haven't typed their own PIN
+ * on this device (names can be picked by anyone; the PIN proves it's really them). Call it in every
+ * page and every action that reads or changes chapter data.
  */
 export const requireViewer = cache(async (): Promise<Viewer> => {
-  const s = await readSession();
-  if (!s) redirect("/login");
-  if (!s.m) redirect("/login/who");
-  const member = await getMember(s.m);
-  if (!member || !member.active) redirect("/login/who");
+  const { session: s, member } = await requireChosenMember();
+  if (!(await pinTypedHere(s, member.id))) {
+    // Come back to the page they were opening (a QR check-in link, say) once the PIN is in.
+    const path = (await headers()).get("x-rt-path") ?? "/";
+    redirect(`/login/pin?next=${encodeURIComponent(path)}`);
+  }
   const officer = member.is_eboard;
-  const eboard = officer && s.e > Date.now() && s.ev !== "" && s.ev === pinVersion((await getPinState(member.id)).pin_hash);
-  // Officer tools by position (see src/config/access.ts), only once the E-board is unlocked.
+  // "Lock E-board" sets e to 0; typing the PIN again unlocks it.
+  const eboard = officer && s.e > Date.now();
+  // Officer tools by position (see src/config/access.ts), only while the E-board is unlocked.
   const roles = accessFor(member.position);
   const can = Object.fromEntries(Object.entries(roles).map(([k, v]) => [k, eboard && v])) as Record<Area, boolean>;
   return { member, officer, eboard, can };
 });
 
-/** Like requireViewer, but also needs the E-board password to have been entered. */
+/** Like requireViewer, but also needs an officer whose E-board tools are unlocked. */
 export async function requireEboard(): Promise<Viewer> {
   const viewer = await requireViewer();
   if (!viewer.eboard) redirect("/eboard");

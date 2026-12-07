@@ -12,7 +12,10 @@ export function proxy(request: NextRequest) {
     }
     return response;
   }
-  return NextResponse.next();
+  // Pass the page being opened along, so the PIN screen can come straight back to it.
+  const headers = new Headers(request.headers);
+  headers.set("x-rt-path", request.nextUrl.pathname + request.nextUrl.search);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {
