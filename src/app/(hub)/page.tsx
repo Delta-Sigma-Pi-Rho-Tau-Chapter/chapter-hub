@@ -23,7 +23,7 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  const { member, eboard } = await requireViewer();
+  const { member, can } = await requireViewer();
   const settings = await getSettings();
   const [standing, upcoming, posts, polls, birthdays, excusesWaiting, hoursWaiting] = await Promise.all([
     memberStanding(member.id, settings),
@@ -31,8 +31,8 @@ async function Dashboard() {
     listAnnouncements(3),
     unvotedPolls(member.id),
     upcomingBirthdays(dayKey(new Date()), 7),
-    eboard ? countPending("excuse_requests") : 0,
-    eboard && settings.hours_need_approval ? countPending("volunteer_hours") : 0,
+    can.excuses ? countPending("excuse_requests") : 0,
+    can.hours && settings.hours_need_approval ? countPending("volunteer_hours") : 0,
   ]);
   const alerts: Alert[] = [...standing.alerts];
   if (!member.profile_completed_at) {

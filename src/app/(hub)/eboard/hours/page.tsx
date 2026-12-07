@@ -3,7 +3,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Suspense } from "react";
 import Link from "next/link";
 import { HoursStatusTag, Loading, PageHeader, Tag } from "@/components/ui";
-import { requireEboard } from "@/lib/session";
+import { requireAccess } from "@/lib/session";
 import { listHours, listMembers, type HoursEntry } from "@/lib/data";
 import { dayKey, fmtDueDate } from "@/lib/time";
 import { deleteHours, reviewHours } from "../../hours/actions";
@@ -22,7 +22,7 @@ export default function EboardHoursPage() {
 const smallBtn = "min-h-9 rounded-lg border border-line px-3 text-sm font-semibold";
 
 async function EboardHours() {
-  await requireEboard();
+  const { can } = await requireAccess("hours");
   const [pending, recent, members] = await Promise.all([
     listHours({ status: "pending" }),
     listHours({ limit: 60 }),
@@ -36,9 +36,11 @@ async function EboardHours() {
       <PageHeader eyebrow="E-board" title="Volunteer hours">
         <div className="flex flex-wrap gap-2">
           <Tag tone={pending.length ? "gold" : "gray"}>{pending.length} waiting</Tag>
-          <Link href="/eboard/standing" className="btn-secondary">
-            Everyone&apos;s totals
-          </Link>
+          {can.standing && (
+            <Link href="/eboard/standing" className="btn-secondary">
+              Everyone&apos;s totals
+            </Link>
+          )}
         </div>
       </PageHeader>
       <div className="flex flex-wrap items-start gap-4">

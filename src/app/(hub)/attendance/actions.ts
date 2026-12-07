@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireEboard, requireViewer } from "@/lib/session";
+import { requireAccess, requireViewer } from "@/lib/session";
 import { db, check } from "@/lib/db";
 import { getEvent, isUuid, type ExcuseStatus } from "@/lib/data";
 
@@ -66,7 +66,7 @@ export async function withdrawExcuse(form: FormData): Promise<void> {
  * excused for the event; undoing or denying removes an "excused" mark that came from approval.
  */
 export async function reviewExcuse(form: FormData): Promise<void> {
-  await requireEboard();
+  await requireAccess("excuses");
   const id = text(form, "id");
   const status = text(form, "status") as ExcuseStatus;
   if (!isUuid(id) || !["pending", "approved", "denied"].includes(status)) return;

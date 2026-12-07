@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ExcuseStatusTag, Loading, PageHeader, Tag } from "@/components/ui";
-import { requireEboard } from "@/lib/session";
+import { requireAccess } from "@/lib/session";
 import { listExcuses, listMembers, type Excuse } from "@/lib/data";
 import { fmtDate, fmtWhen } from "@/lib/time";
 import { reviewExcuse } from "../../attendance/actions";
@@ -19,7 +19,7 @@ export default function EboardExcusesPage() {
 }
 
 async function EboardExcuses() {
-  await requireEboard();
+  await requireAccess("excuses");
   const [pending, reviewed, members] = await Promise.all([
     listExcuses({ status: "pending" }),
     listExcuses({ limit: 40 }),

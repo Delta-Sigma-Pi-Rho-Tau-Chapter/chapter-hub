@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { passwordVersion } from "./passwords";
 import { getMember, type Member } from "./data";
+import { accessFor, type Area } from "@/config/access";
 
 const COOKIE = "rt_session";
 /** How long a device stays signed in. An officer's E-board unlock lasts exactly as long. */
@@ -83,7 +84,7 @@ export function newSession(): Session {
  * eboard: an officer who has also entered the E-board password on this device. Names are picked,
  * not proven, so the password is what actually guards the officer tools.
  */
-export type Viewer = { member: Member; officer: boolean; eboard: boolean };
+export type Viewer = { member: Member; officer: boolean; eboard: boolean; can: Record<Area, boolean> };
 
 /**
  * The signed-in brother. Sends people to /login if they haven't entered the chapter
@@ -98,12 +99,22 @@ export const requireViewer = cache(async (): Promise<Viewer> => {
   if (!member || !member.active) redirect("/login/who");
   const officer = member.is_eboard;
   const eboard = officer && s.e > Date.now() && s.ev === passwordVersion("eboard");
-  return { member, officer, eboard };
+  // Officer tools by position (see src/config/access.ts), only once the E-board is unlocked.
+  const roles = accessFor(member.position);
+  const can = Object.fromEntries(Object.entries(roles).map(([k, v]) => [k, eboard && v])) as Record<Area, boolean>;
+  return { member, officer, eboard, can };
 });
 
 /** Like requireViewer, but also needs the E-board password to have been entered. */
 export async function requireEboard(): Promise<Viewer> {
   const viewer = await requireViewer();
   if (!viewer.eboard) redirect("/eboard");
+  return viewer;
+}
+
+/** Like requireEboard, but also needs a position that has access to this tool (src/config/access.ts). */
+export async function requireAccess(area: Area): Promise<Viewer> {
+  const viewer = await requireEboard();
+  if (!viewer.can[area]) redirect(`/eboard?denied=${area}`);
   return viewer;
 }

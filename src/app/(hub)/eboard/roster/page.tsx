@@ -3,7 +3,7 @@ import { fmtBirthday, fmtGraduation } from "@/lib/profile";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Suspense } from "react";
 import { Loading, PageHeader, Tag } from "@/components/ui";
-import { requireEboard } from "@/lib/session";
+import { requireAccess } from "@/lib/session";
 import { listMembers } from "@/lib/data";
 import { addMember, setMemberActive, setMemberEboard } from "../actions";
 
@@ -18,7 +18,7 @@ export default function RosterPage() {
 }
 
 async function Roster() {
-  const { member: viewer } = await requireEboard();
+  const { member: viewer } = await requireAccess("roster");
   const members = await listMembers({ includeInactive: true });
   const active = members.filter((m) => m.active);
   const inactive = members.filter((m) => !m.active);

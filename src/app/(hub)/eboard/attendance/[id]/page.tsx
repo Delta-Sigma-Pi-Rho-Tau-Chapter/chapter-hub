@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Loading, PageHeader, StatusTag } from "@/components/ui";
-import { requireEboard } from "@/lib/session";
+import { requireAccess } from "@/lib/session";
 import { attendanceForEvent, getEvent, listMembers, type AttendanceStatus } from "@/lib/data";
 import { fmtWhen } from "@/lib/time";
 import { setAttendance } from "../../actions";
@@ -30,7 +30,7 @@ const BUTTONS: { status: AttendanceStatus | "clear"; label: string }[] = [
 ];
 
 async function TakeAttendance({ params }: Props) {
-  await requireEboard();
+  await requireAccess("attendance");
   const { id } = await params;
   const event = await getEvent(id);
   if (!event) notFound();

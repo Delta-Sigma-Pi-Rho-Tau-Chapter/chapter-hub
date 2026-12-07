@@ -28,7 +28,7 @@ export default function AttendancePage() {
 }
 
 async function Attendance() {
-  const { member, eboard } = await requireViewer();
+  const { member, can } = await requireViewer();
   const settings = await getSettings();
   const [summary, mine, events, excusable, excuses] = await Promise.all([
     attendanceSummary(member.id, semesterStartIso(settings)),
@@ -129,7 +129,7 @@ async function Attendance() {
                 ) : (
                   mine.get(e.id) === "present" && <StatusTag status="present" />
                 )}
-                {eboard && (
+                {can.attendance && (
                   <Link href={`/eboard/attendance/${e.id}`} className="btn-secondary min-h-9 text-xs">
                     Take attendance
                   </Link>
@@ -138,9 +138,9 @@ async function Attendance() {
             );
           })}
         </ul>
-        {!eboard && (
+        {!can.attendance && (
           <p className="mt-3 text-sm text-muted">
-            Think something&apos;s wrong? Ask the VP of Chapter Operations. E-board members can fix attendance after unlocking the E-board tab.
+            Think something&apos;s wrong? Ask the VP of Chapter Operations.
           </p>
         )}
       </section>

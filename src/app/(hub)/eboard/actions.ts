@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { checkPassword, passwordVersion } from "@/lib/passwords";
-import { readSession, requireEboard, requireViewer, writeSession } from "@/lib/session";
+import { readSession, requireAccess, requireEboard, requireViewer, writeSession } from "@/lib/session";
 import { db, check } from "@/lib/db";
 import { isUuid, listMembers, type AttendanceStatus, type EventKind } from "@/lib/data";
 import { dayKey, njLocalToIso } from "@/lib/time";
@@ -37,7 +37,7 @@ export async function lockEboard(): Promise<void> {
 // ---------- Roster ----------
 
 export async function addMember(form: FormData): Promise<void> {
-  await requireEboard();
+  await requireAccess("roster");
   const name = text(form, "name");
   if (!name) return;
   check(
@@ -54,7 +54,7 @@ export async function addMember(form: FormData): Promise<void> {
 }
 
 export async function setMemberActive(form: FormData): Promise<void> {
-  await requireEboard();
+  await requireAccess("roster");
   const id = text(form, "id");
   if (!isUuid(id)) return;
   check(await db().from("members").update({ active: form.get("active") === "true" }).eq("id", id));
@@ -63,7 +63,7 @@ export async function setMemberActive(form: FormData): Promise<void> {
 
 /** Adds or removes someone from the E-board list (who sees the E-board tab). */
 export async function setMemberEboard(form: FormData): Promise<void> {
-  const { member } = await requireEboard();
+  const { member } = await requireAccess("roster");
   const id = text(form, "id");
   if (!isUuid(id) || id === member.id) return; // nobody removes themselves by accident
   check(await db().from("members").update({ is_eboard: form.get("is_eboard") === "true" }).eq("id", id));
@@ -122,7 +122,7 @@ export async function deleteEvent(form: FormData): Promise<void> {
 const STATUSES: AttendanceStatus[] = ["present", "excused", "absent"];
 
 export async function setAttendance(form: FormData): Promise<void> {
-  await requireEboard();
+  await requireAccess("attendance");
   const eventId = text(form, "event_id");
   const memberId = text(form, "member_id");
   const status = text(form, "status");
@@ -142,7 +142,7 @@ export async function setAttendance(form: FormData): Promise<void> {
 // ---------- Dues ----------
 
 export async function addCharge(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireEboard();
+  await requireAccess("dues");
   const title = text(form, "title");
   const amount = Math.round(Number(text(form, "amount").replace(/[$,]/g, "")) * 100);
   const due = text(form, "due_date") || null;
@@ -166,7 +166,7 @@ export async function addCharge(_prev: FormState, form: FormData): Promise<FormS
 }
 
 export async function setPaid(form: FormData): Promise<void> {
-  await requireEboard();
+  await requireAccess("dues");
   const id = text(form, "id");
   if (!isUuid(id)) return;
   const paid = form.get("paid") === "true";

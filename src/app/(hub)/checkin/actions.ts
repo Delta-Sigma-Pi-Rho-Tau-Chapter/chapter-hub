@@ -1,14 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireEboard, requireViewer } from "@/lib/session";
+import { requireAccess, requireViewer } from "@/lib/session";
 import { currentCheckinCode, isValidCheckinCode } from "@/lib/checkin";
 import { db, check } from "@/lib/db";
 import { getEvent, isUuid } from "@/lib/data";
 
 /** For the E-board's QR screen: the current code and how many brothers are checked in. */
 export async function liveCheckin(eventId: string): Promise<{ code: string; present: number }> {
-  await requireEboard();
+  await requireAccess("attendance");
   if (!isUuid(eventId)) throw new Error("Unknown event.");
   const r = await db()
     .from("attendance")

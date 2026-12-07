@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Loading, PageHeader, Tag } from "@/components/ui";
-import { requireEboard } from "@/lib/session";
+import { requireAccess } from "@/lib/session";
 import { getSettings, listMembers } from "@/lib/data";
 import { chapterStanding } from "@/lib/standing";
 import { fmtDueDate, fmtMoney } from "@/lib/time";
@@ -20,7 +20,7 @@ export default function StandingPage({ searchParams }: Props) {
 }
 
 async function Standing({ searchParams }: Props) {
-  await requireEboard();
+  await requireAccess("standing");
   const { show } = await searchParams;
   const [settings, members] = await Promise.all([getSettings(), listMembers()]);
   const standing = await chapterStanding(

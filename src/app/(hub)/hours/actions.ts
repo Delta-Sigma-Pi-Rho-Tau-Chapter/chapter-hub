@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireEboard, requireViewer } from "@/lib/session";
+import { requireAccess, requireViewer } from "@/lib/session";
 import { db, check } from "@/lib/db";
 import { getSettings, isUuid, type HoursStatus } from "@/lib/data";
 import { dayKey } from "@/lib/time";
@@ -24,7 +24,7 @@ function refresh() {
 export async function logHours(_prev: HoursFormState, form: FormData): Promise<HoursFormState> {
   const viewer = await requireViewer();
   const forId = text(form, "member_id");
-  if (forId && (!viewer.eboard || !isUuid(forId))) return { error: "Unlock the E-board to log hours for someone else." };
+  if (forId && (!viewer.can.hours || !isUuid(forId))) return { error: "Only the President, SVP and VP of Community Service can log hours for someone else." };
 
   const servedOn = text(form, "served_on");
   const hours = Number(text(form, "hours"));
@@ -61,13 +61,13 @@ export async function deleteHours(form: FormData): Promise<void> {
   const id = text(form, "id");
   if (!isUuid(id)) return;
   let q = db().from("volunteer_hours").delete().eq("id", id);
-  if (!viewer.eboard) q = q.eq("member_id", viewer.member.id).eq("status", "pending");
+  if (!viewer.can.hours) q = q.eq("member_id", viewer.member.id).eq("status", "pending");
   check(await q);
   refresh();
 }
 
 export async function reviewHours(form: FormData): Promise<void> {
-  await requireEboard();
+  await requireAccess("hours");
   const id = text(form, "id");
   const status = text(form, "status") as HoursStatus;
   if (!isUuid(id) || !["pending", "approved", "rejected"].includes(status)) return;

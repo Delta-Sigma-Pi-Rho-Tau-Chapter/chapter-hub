@@ -20,7 +20,7 @@ export default function HoursPage() {
 }
 
 async function Hours() {
-  const { member, eboard } = await requireViewer();
+  const { member, can } = await requireViewer();
   const [settings, entries] = await Promise.all([getSettings(), hoursForMember(member.id)]);
   const totals = totalHours(entries, settings.semester_start);
   const need = settings.service_hours_required;
@@ -31,7 +31,7 @@ async function Hours() {
   return (
     <>
       <PageHeader eyebrow="Volunteer hours" title="Your volunteer hours">
-        {eboard && (
+        {can.hours && (
           <Link href="/eboard/hours" className="btn-secondary">
             Approve hours
           </Link>

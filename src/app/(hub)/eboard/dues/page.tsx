@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Suspense } from "react";
 import { Loading, PageHeader } from "@/components/ui";
-import { requireEboard } from "@/lib/session";
+import { requireAccess } from "@/lib/session";
 import { ledgerRows, listCharges, listMembers } from "@/lib/data";
 import { fmtDueDate, fmtMoney } from "@/lib/time";
 import { setPaid } from "../actions";
@@ -19,7 +19,7 @@ export default function LedgerPage() {
 }
 
 async function Ledger() {
-  await requireEboard();
+  await requireAccess("dues");
   const [members, charges] = await Promise.all([listMembers(), listCharges(8)]);
   const rows = await ledgerRows(charges.map((c) => c.id));
   const cell = new Map(rows.map((r) => [`${r.member_id}:${r.charge_id}`, r]));
