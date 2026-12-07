@@ -17,7 +17,7 @@ export function ProfileForm({ initial, next, thisYear }: { initial: Initial; nex
     <form action={action} className="flex flex-col gap-4">
       {next !== undefined && <input type="hidden" name="next" value={next} />}
       <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        Email
+        Personal email
         <input
           name="email"
           type="email"
@@ -25,9 +25,12 @@ export function ProfileForm({ initial, next, thisYear }: { initial: Initial; nex
           autoComplete="email"
           className="field"
           defaultValue={initial.email ?? ""}
-          placeholder="you@rutgers.edu"
+          placeholder="you@gmail.com"
         />
-        <span className="font-normal text-muted">The one you actually check. Only the chapter sees it.</span>
+        <span className="font-normal text-muted">
+          A personal email you check and want DSP updates at. Please don&apos;t use your Rutgers email: the school&apos;s filters
+          can flag chapter emails as spam. Only the chapter sees it.
+        </span>
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-semibold">
         Birthday
