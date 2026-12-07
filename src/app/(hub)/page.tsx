@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ActionItemRow } from "@/components/ActionItemRow";
+import { EventButton } from "@/components/EventDetails";
 import { Gallery } from "@/components/Gallery";
 import { PostBody } from "@/components/PostBody";
 import { KindTag, Loading, PageHeader, Tag } from "@/components/ui";
@@ -10,6 +11,7 @@ import { attendanceForMember, countPending, listReimbursements, openActionItemsF
 import type { CalendarItem } from "@/lib/calendar";
 import { fmtBirthday } from "@/lib/profile";
 import { upcomingItems } from "@/lib/calendar";
+import { editEventHref, eventInfo } from "@/lib/eventInfo";
 import { memberStanding, type Alert } from "@/lib/standing";
 import { dayKey, fmtDate, fmtDueDate, fmtMoney, fmtWhen, isAttendanceLive, isWithinDays } from "@/lib/time";
 
@@ -206,24 +208,36 @@ async function Dashboard() {
         {upcoming.length === 0 && <p className="py-3 text-sm text-muted">No upcoming events.</p>}
         <ul>
           {upcoming.map((e) => (
-            <li key={e.id} className="flex items-center gap-4 border-t border-[#efeaf5] py-2.5">
-              <div className="w-12 shrink-0 text-center">
-                <p className="text-[11px] font-bold uppercase text-muted">{fmtDate(e.starts_at, { month: "short" })}</p>
-                <p className="text-xl font-extrabold text-brand">{fmtDate(e.starts_at, { day: "numeric" })}</p>
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{e.title}</p>
-                <p className="text-sm text-muted">
-                  {e.all_day ? "All day" : fmtWhen(e.starts_at)}
-                  {e.location && ` · ${e.location}`}
-                </p>
-              </div>
-              {e.source === "hub" && e.attendance_required && isAttendanceLive(e.starts_at) ? (
-                <Tag tone="gold">Attendance live</Tag>
-              ) : (
-                e.attendance_required && <Tag tone="purple">Attendance required</Tag>
-              )}
-              <KindTag kind={e.kind} />
+            <li key={e.id} className="border-t border-[#efeaf5]">
+              <EventButton
+                info={eventInfo(e, { editHref: eboard ? editEventHref(e) : null, canRunAttendance: can.attendance })}
+                className="-mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-lg px-2 py-3 hover:bg-brand-soft"
+              >
+                <span className="w-11 shrink-0 text-center">
+                  <span className="block text-[11px] font-bold uppercase text-muted">{fmtDate(e.starts_at, { month: "short" })}</span>
+                  <span className="block text-xl font-extrabold leading-tight text-brand">{fmtDate(e.starts_at, { day: "numeric" })}</span>
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <span>
+                    <span className="block text-sm font-semibold">{e.title}</span>
+                    <span className="block text-sm text-muted">
+                      {e.all_day ? "All day" : fmtWhen(e.starts_at)}
+                      {e.location && ` · ${e.location}`}
+                    </span>
+                  </span>
+                  <span className="flex flex-wrap gap-1.5">
+                    <KindTag kind={e.kind} />
+                    {e.source === "hub" && e.attendance_required && isAttendanceLive(e.starts_at) ? (
+                      <Tag tone="gold">Attendance live</Tag>
+                    ) : (
+                      e.attendance_required && <Tag tone="purple">Attendance required</Tag>
+                    )}
+                  </span>
+                </span>
+                <span aria-hidden="true" className="self-center text-lg text-muted">
+                  ›
+                </span>
+              </EventButton>
             </li>
           ))}
         </ul>

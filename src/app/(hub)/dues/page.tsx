@@ -53,7 +53,7 @@ async function Dues() {
             const late = !c.paid && c.charge.due_date !== null && c.charge.due_date < today;
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-3 border-t border-[#efeaf5] py-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_220px]">
                   <p className="font-semibold">{c.charge.title}</p>
                   <p className="text-sm text-muted">
                     {fmtMoney(c.charge.amount_cents)} · due {fmtDueDate(c.charge.due_date)}
@@ -94,7 +94,7 @@ async function Dues() {
         </ul>
       </section>
       <section className="card flex flex-wrap items-center gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_220px]">
           <h2 className="section-title">How to pay</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted">
             Tap <span className="font-semibold">Pay on Venmo</span> next to a charge: Venmo opens with

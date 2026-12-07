@@ -115,7 +115,7 @@ async function Attendance() {
             const past = isPast(e.starts_at);
             return (
               <li key={e.id} className="flex flex-wrap items-center gap-3 border-t border-[#efeaf5] py-2.5">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_220px]">
                   <p className="text-sm font-semibold">{e.title}</p>
                   <p className="text-sm text-muted">{fmtWhen(e.starts_at)}</p>
                 </div>

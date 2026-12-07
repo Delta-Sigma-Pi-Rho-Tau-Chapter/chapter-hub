@@ -90,7 +90,7 @@ function MemberList({
           data-name={`${m.name} ${m.position ?? ""}`.toLowerCase()}
           className={`flex flex-wrap items-center gap-3 border-t border-[#efeaf5] py-2.5 ${editing === m.id ? "-mx-2 rounded-lg bg-gold-soft px-2" : ""}`}
         >
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_220px]">
             <p className="text-sm font-semibold">{m.name}</p>
             <p className="text-sm text-muted">{[
                 m.position ?? "Brother",

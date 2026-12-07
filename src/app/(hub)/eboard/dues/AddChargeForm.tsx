@@ -19,16 +19,16 @@ export function AddChargeForm({ members }: { members: Option[] }) {
     <form ref={form} action={(fd) => { submitted.current = true; action(fd); }} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1.5 text-sm font-semibold">
         What is it for?
-        <input name="title" required className="field" placeholder="Winter Formal" />
+        <input name="title" required className="field w-full min-w-0" placeholder="Winter Formal" />
       </label>
       <div className="flex gap-3">
-        <label className="flex flex-1 flex-col gap-1.5 text-sm font-semibold">
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">
           Amount ($)
-          <input name="amount" required inputMode="decimal" className="field" placeholder="60" />
+          <input name="amount" required inputMode="decimal" className="field w-full min-w-0" placeholder="60" />
         </label>
-        <label className="flex flex-1 flex-col gap-1.5 text-sm font-semibold">
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">
           Due date
-          <input name="due_date" type="date" className="field" />
+          <input name="due_date" type="date" className="field w-full min-w-0" />
         </label>
       </div>
       <details className="rounded-lg border border-line px-3 py-2 text-sm">

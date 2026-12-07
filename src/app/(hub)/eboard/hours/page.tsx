@@ -91,7 +91,7 @@ async function EboardHours() {
 function Row({ h, name, children }: { h: HoursEntry; name?: string; children: React.ReactNode }) {
   return (
     <li className="flex flex-wrap items-center gap-3 border-t border-[#efeaf5] py-2.5">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_220px]">
         <p className="text-sm font-semibold">
           {name ?? "Former brother"} · {h.hours} {h.hours === 1 ? "hour" : "hours"}
         </p>

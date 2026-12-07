@@ -19,7 +19,7 @@ export function PostForm({ post }: { post?: Editable }) {
   return (
     <form key={post?.id ?? "new"} ref={form} action={action} className="flex flex-col gap-3">
       {post && <input type="hidden" name="id" value={post.id} />}
-      <div className="grid grid-cols-[1fr_auto] gap-3">
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           Title
           <input name="title" required maxLength={200} className="field" defaultValue={post?.title} placeholder="Formal tickets on sale" />

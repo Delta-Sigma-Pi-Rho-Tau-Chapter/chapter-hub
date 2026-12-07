@@ -70,7 +70,7 @@ async function Hours() {
           <ul>
             {entries.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-3 border-t border-[#efeaf5] py-2.5">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_220px]">
                   <p className="text-sm font-semibold">
                     {e.organization} · {e.hours} {e.hours === 1 ? "hour" : "hours"}
                   </p>

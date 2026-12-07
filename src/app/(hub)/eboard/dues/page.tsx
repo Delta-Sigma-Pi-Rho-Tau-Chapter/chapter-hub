@@ -76,7 +76,7 @@ async function Ledger() {
         </section>
       )}
       <div className="flex flex-wrap items-start gap-4">
-        <section className="card flex-[1_1_300px]">
+        <section className="card min-w-0 flex-[1_1_300px]">
           <h2 className="section-title mb-3">New charge</h2>
           <AddChargeForm members={members.map((m) => ({ id: m.id, name: m.name }))} />
         </section>

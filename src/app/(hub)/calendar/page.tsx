@@ -3,13 +3,14 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { CopyButton } from "@/components/CopyButton";
-import { EventButton, type EventInfo } from "@/components/EventDetails";
+import { EventButton } from "@/components/EventDetails";
+import { eventInfo } from "@/lib/eventInfo";
 import { SubmitButton } from "@/components/SubmitButton";
 import { KIND_CLASS, KIND_LABEL, KindTag, Loading, PageHeader } from "@/components/ui";
 import { requireViewer } from "@/lib/session";
 import { getSettings, type EventKind } from "@/lib/data";
 import { calendarFeedKey, calendarItemsBetween, type CalendarItem } from "@/lib/calendar";
-import { currentMonth, dayKey, fmtDate, isAttendanceLive, isoToNjLocal } from "@/lib/time";
+import { currentMonth, dayKey, fmtDate, isoToNjLocal } from "@/lib/time";
 import { deleteEvent } from "../eboard/actions";
 import { AddEventForm } from "./AddEventForm";
 
@@ -43,36 +44,6 @@ function GoogleMark() {
       G
     </span>
   );
-}
-
-/** Google Calendar wants times like 20270115T230000Z. */
-const gcalTime = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-
-/** What the popup shows when someone taps an event. */
-function eventInfo(e: CalendarItem, opts: { editHref: string | null; canRunAttendance: boolean }): EventInfo {
-  const hub = e.source === "hub";
-  const day = fmtDate(e.starts_at, { weekday: "long", month: "long", day: "numeric" });
-  const time = (iso: string) => fmtDate(iso, { hour: "numeric", minute: "2-digit" });
-  const when = e.all_day ? `${day} · all day` : `${day} · ${time(e.starts_at)}${e.ends_at ? ` – ${time(e.ends_at)}` : ""}`;
-  // Hub events have no end time, so "add to my calendar" books an hour.
-  const end = new Date(new Date(e.starts_at).getTime() + 3_600_000).toISOString();
-  const add = new URLSearchParams({ action: "TEMPLATE", text: e.title, dates: `${gcalTime(e.starts_at)}/${gcalTime(end)}` });
-  if (e.location) add.set("location", e.location);
-  const required = hub && e.attendance_required;
-  return {
-    title: e.title,
-    when,
-    location: e.location,
-    kindLabel: KIND_LABEL[e.kind],
-    kindClass: KIND_CLASS[e.kind],
-    google: !hub,
-    required,
-    live: required && isAttendanceLive(e.starts_at),
-    description: e.description ?? null,
-    addToGoogle: hub ? `https://calendar.google.com/calendar/render?${add}` : null,
-    editHref: hub ? opts.editHref : null,
-    qrHref: required && opts.canRunAttendance ? `/eboard/attendance/${e.id}` : null,
-  };
 }
 
 async function Calendar({ searchParams }: Props) {
@@ -146,22 +117,30 @@ async function Calendar({ searchParams }: Props) {
             const isToday = dayKey(e.starts_at) === today;
             return (
               <li key={e.id} className="border-t border-[#efeaf5] first:border-t-0">
-                <EventButton info={info(e)} className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-brand-soft">
-                <div className={`w-12 shrink-0 rounded-lg py-1 text-center ${isToday ? "bg-gold-soft" : ""}`}>
-                  <p className="text-[11px] font-bold uppercase text-muted">{fmtDate(e.starts_at, { weekday: "short" })}</p>
-                  <p className="text-xl font-extrabold text-brand">{fmtDate(e.starts_at, { day: "numeric" })}</p>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">
-                    {e.title}
-                    {e.source === "google" && <GoogleMark />}
-                  </p>
-                  <p className="text-sm text-muted">
-                    {timeLabel(e)}
-                    {e.location && ` · ${e.location}`}
-                  </p>
-                </div>
-                <KindTag kind={e.kind} />
+                <EventButton info={info(e)} className="-mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-lg px-2 py-3 hover:bg-brand-soft">
+                  <span className={`w-11 shrink-0 rounded-lg py-1 text-center ${isToday ? "bg-gold-soft" : ""}`}>
+                    <span className="block text-[11px] font-bold uppercase text-muted">{fmtDate(e.starts_at, { weekday: "short" })}</span>
+                    <span className="block text-xl font-extrabold leading-tight text-brand">{fmtDate(e.starts_at, { day: "numeric" })}</span>
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span>
+                      <span className="block text-sm font-semibold">
+                        {e.title}
+                        {e.source === "google" && <GoogleMark />}
+                      </span>
+                      <span className="block text-sm text-muted">
+                        {timeLabel(e)}
+                        {e.location && ` · ${e.location}`}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap gap-1.5">
+                      <KindTag kind={e.kind} />
+                      {e.source === "hub" && e.attendance_required && <span className="tag bg-brand-soft text-brand">Attendance required</span>}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="self-center text-lg text-muted">
+                    ›
+                  </span>
                 </EventButton>
               </li>
             );
@@ -256,7 +235,7 @@ async function Calendar({ searchParams }: Props) {
                     editing?.id === e.id ? "-mx-2 rounded-lg bg-gold-soft px-2" : ""
                   }`}
                 >
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-[1_1_220px]">
                     <p className="text-sm font-semibold">{e.title}</p>
                     <p className="text-sm text-muted">
                       {fmtDate(e.starts_at, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
