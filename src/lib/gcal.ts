@@ -9,7 +9,13 @@ import { njLocalToIso } from "./time";
  * Chapter settings) so those events show on the hub calendar next to the hub's own events.
  * Google events are read-only here: edit them in Google Calendar.
  */
-export type CalendarItem = ChapterEvent & { source: "hub" | "google"; all_day?: boolean };
+export type CalendarItem = ChapterEvent & {
+  source: "hub" | "google";
+  all_day?: boolean;
+  /** Google events only: when it ends, and the notes written in Google Calendar. */
+  ends_at?: string | null;
+  description?: string | null;
+};
 
 const ALLOWED_HOSTS = [/^calendar\.google\.com$/, /^outlook\.(office365|live)\.com$/, /(^|\.)icloud\.com$/];
 
@@ -86,6 +92,8 @@ export async function googleEventsBetween(url: string | null, fromIso: string, t
       const t = new Date(startsAt).getTime();
       if (t < from || t >= to) return;
       const title = ev.summary || "Untitled event";
+      // Each occurrence lasts as long as the event does in Google.
+      const end = allDay ? null : t + (ev.duration?.toSeconds() ?? 0) * 1000;
       out.push({
         id: `g:${ev.uid}:${startsAt}`,
         title,
@@ -95,6 +103,8 @@ export async function googleEventsBetween(url: string | null, fromIso: string, t
         attendance_required: false,
         source: "google",
         all_day: allDay,
+        ends_at: end && end > t ? new Date(end).toISOString() : null,
+        description: ev.description ? String(ev.description).slice(0, 2000) : null,
       });
     };
 
