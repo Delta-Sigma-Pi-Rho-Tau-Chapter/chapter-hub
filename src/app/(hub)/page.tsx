@@ -5,11 +5,12 @@ import { PostBody } from "@/components/PostBody";
 import { KindTag, Loading, PageHeader, Tag } from "@/components/ui";
 import { galleryPhotos } from "@/config/gallery";
 import { requireViewer } from "@/lib/session";
-import { countPending, getSettings, listAnnouncements, unvotedPolls, upcomingBirthdays } from "@/lib/data";
+import { attendanceForMember, countPending, getSettings, listAnnouncements, unvotedPolls, upcomingBirthdays } from "@/lib/data";
+import type { CalendarItem } from "@/lib/calendar";
 import { fmtBirthday } from "@/lib/profile";
 import { upcomingItems } from "@/lib/calendar";
 import { memberStanding, type Alert } from "@/lib/standing";
-import { dayKey, fmtDate, fmtDueDate, fmtMoney, fmtWhen, isWithinDays } from "@/lib/time";
+import { dayKey, fmtDate, fmtDueDate, fmtMoney, fmtWhen, isAttendanceLive, isWithinDays } from "@/lib/time";
 
 export default function DashboardPage() {
   return (
@@ -25,7 +26,7 @@ export default function DashboardPage() {
 async function Dashboard() {
   const { member, can } = await requireViewer();
   const settings = await getSettings();
-  const [standing, upcoming, posts, polls, birthdays, excusesWaiting, hoursWaiting] = await Promise.all([
+  const [standing, upcoming, posts, polls, birthdays, excusesWaiting, hoursWaiting, mine] = await Promise.all([
     memberStanding(member.id, settings),
     upcomingItems(6, settings),
     listAnnouncements(3),
@@ -33,7 +34,10 @@ async function Dashboard() {
     upcomingBirthdays(dayKey(new Date()), 7),
     can.excuses ? countPending("excuse_requests") : 0,
     can.hours && settings.hours_need_approval ? countPending("volunteer_hours") : 0,
+    attendanceForMember(member.id),
   ]);
+  // Required hub events happening right now (Google Calendar events have no check-in).
+  const live = upcoming.filter((e) => e.source === "hub" && e.attendance_required && isAttendanceLive(e.starts_at));
   const alerts: Alert[] = [...standing.alerts];
   if (!member.profile_completed_at) {
     alerts.push({ level: "notice", text: "Add your email, birthday and graduation date to your profile.", href: "/profile" });
@@ -63,6 +67,10 @@ async function Dashboard() {
   return (
     <>
       <PageHeader eyebrow="Rho Tau" title={`Welcome back, ${member.name.split(" ")[0]}`} />
+
+      {live.map((e) => (
+        <LiveAttendance key={e.id} event={e} checkedIn={mine.get(e.id) === "present"} canRun={can.attendance} />
+      ))}
 
       {alerts.length > 0 && <Alerts alerts={alerts} />}
 
@@ -175,6 +183,11 @@ async function Dashboard() {
                   {e.location && ` · ${e.location}`}
                 </p>
               </div>
+              {e.source === "hub" && e.attendance_required && isAttendanceLive(e.starts_at) ? (
+                <Tag tone="gold">Attendance live</Tag>
+              ) : (
+                e.attendance_required && <Tag tone="purple">Attendance required</Tag>
+              )}
               <KindTag kind={e.kind} />
             </li>
           ))}
@@ -186,6 +199,46 @@ async function Dashboard() {
         </p>
       )}
     </>
+  );
+}
+
+/** The big "Attendance live" card while a required event is happening. */
+function LiveAttendance({ event: e, checkedIn, canRun }: { event: CalendarItem; checkedIn: boolean; canRun: boolean }) {
+  return (
+    <section
+      aria-label="Attendance live"
+      className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border-2 border-gold bg-brand px-5 py-4 text-white"
+    >
+      <div className="min-w-0 flex-[1_1_260px]">
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-gold">
+          <span className="relative flex size-2.5">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-gold opacity-75" />
+            <span className="relative inline-flex size-2.5 rounded-full bg-gold" />
+          </span>
+          Attendance live
+        </p>
+        <p className="mt-1 text-lg font-bold">{e.title}</p>
+        <p className="text-sm text-[#d9ccea]">
+          {fmtWhen(e.starts_at)}
+          {e.location && ` · ${e.location}`}
+        </p>
+      </div>
+      <div className="flex flex-[1_1_220px] flex-col gap-2">
+        {checkedIn ? (
+          <p className="rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold">✓ You&apos;re checked in.</p>
+        ) : (
+          <p className="text-sm">
+            <span className="font-semibold">To check in:</span> point your phone camera at the QR code on the screen at the event and
+            tap the link.
+          </p>
+        )}
+        {canRun && (
+          <Link href={`/eboard/attendance/${e.id}`} className="btn-primary self-start bg-gold text-brand hover:bg-gold">
+            Show the QR code
+          </Link>
+        )}
+      </div>
+    </section>
   );
 }
 

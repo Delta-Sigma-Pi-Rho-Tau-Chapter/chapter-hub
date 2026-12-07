@@ -84,3 +84,15 @@ export function fmtDueDate(date: string | null): string {
     day: "numeric",
   });
 }
+
+/**
+ * "Attendance live": from 30 minutes before a required event starts until 2 hours after.
+ * Only changes what the dashboard shows; the QR code itself works whenever an officer opens it.
+ */
+export const LIVE_BEFORE_MIN = 30;
+export const LIVE_AFTER_MIN = 120;
+export function isAttendanceLive(startsAt: string): boolean {
+  const start = new Date(startsAt).getTime();
+  const now = Date.now();
+  return now >= start - LIVE_BEFORE_MIN * 60_000 && now <= start + LIVE_AFTER_MIN * 60_000;
+}
