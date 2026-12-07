@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Loading, PageHeader, Tag } from "@/components/ui";
 import { requireViewer, SESSION_DAYS } from "@/lib/session";
 import { ACCESS, AREA_LABEL, type Area } from "@/config/access";
-import { UnlockForm } from "./UnlockForm";
+import { PinForm } from "@/components/PinForm";
+import { getPinState } from "@/lib/data";
 
 export const metadata: Metadata = { title: "E-board" };
 
@@ -50,6 +51,7 @@ async function Eboard({ searchParams }: Props) {
   }
 
   if (!eboard) {
+    const hasPin = Boolean((await getPinState(member.id)).pin_hash);
     return (
       <section className="card mx-auto mt-6 flex w-full max-w-md flex-col gap-4">
         <div aria-hidden="true" className="flex size-12 items-center justify-center rounded-xl bg-brand-soft">
@@ -58,14 +60,16 @@ async function Eboard({ searchParams }: Props) {
             <path d="M7.5 10V7a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="#330066" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
         </div>
-        <h1 className="text-xl font-extrabold text-brand">E-board only</h1>
+        <h1 className="text-xl font-extrabold text-brand">{hasPin ? "Enter your officer PIN" : "Make your officer PIN"}</h1>
         <p className="text-sm leading-relaxed">
-          The roster, dues ledger and attendance tools are for officers. Enter the E-board password to continue.
+          {hasPin
+            ? "Your officer tools are locked on this device."
+            : "Officer tools are protected by your own PIN, so nobody can use them by picking your name."}
         </p>
-        <UnlockForm />
+        <PinForm mode={hasPin ? "enter" : "create"} next="/eboard" />
         <p className="text-sm text-muted">
-          You only enter this once per device. It stays unlocked as long as you stay signed in (up to {SESSION_DAYS} days, or until you sign out).
-          The President changes this password when officers turn over.
+          You type it once per device. It stays unlocked as long as you stay signed in (up to {SESSION_DAYS} days, or until you sign
+          out). Forgot it? Ask the President or SVP to reset it on the roster.
         </p>
       </section>
     );

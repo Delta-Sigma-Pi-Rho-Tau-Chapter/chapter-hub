@@ -15,6 +15,9 @@ create table members (
   birthday    date,
   graduation  date,                         -- first day of the expected graduation month
   profile_completed_at timestamptz,
+  pin_hash             text,                          -- officer PIN, scrambled
+  pin_failed           integer not null default 0,
+  pin_locked_until     timestamptz,
   created_at  timestamptz not null default now()
 );
 

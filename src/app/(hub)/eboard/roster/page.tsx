@@ -4,8 +4,8 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Suspense } from "react";
 import { Loading, PageHeader, Tag } from "@/components/ui";
 import { requireAccess } from "@/lib/session";
-import { listMembers } from "@/lib/data";
-import { addMember, setMemberActive, setMemberEboard } from "../actions";
+import { listMembers, membersWithPin } from "@/lib/data";
+import { addMember, resetPin, setMemberActive, setMemberEboard } from "../actions";
 
 export const metadata: Metadata = { title: "Roster" };
 
@@ -19,7 +19,7 @@ export default function RosterPage() {
 
 async function Roster() {
   const { member: viewer } = await requireAccess("roster");
-  const members = await listMembers({ includeInactive: true });
+  const [members, pins] = await Promise.all([listMembers({ includeInactive: true }), membersWithPin()]);
   const active = members.filter((m) => m.active);
   const inactive = members.filter((m) => !m.active);
 
@@ -47,16 +47,16 @@ async function Roster() {
             <input name="is_eboard" type="checkbox" className="size-[18px]" />
             On the E-board
           </label>
-          <p className="text-sm text-muted">E-board members see the E-board tab. They still need the E-board password to use it.</p>
+          <p className="text-sm text-muted">E-board members see the E-board tab and unlock it with their own PIN (made once with the E-board password).</p>
           <button className="btn-primary">Add to roster</button>
         </form>
         <section className="card min-w-0 flex-[2_1_440px]">
           <h2 className="section-title mb-2">Active</h2>
-          <MemberList members={active} me={viewer.id} />
+          <MemberList members={active} me={viewer.id} pins={pins} />
           {inactive.length > 0 && (
             <>
               <h2 className="section-title mb-2 mt-6">Inactive (graduated or left)</h2>
-              <MemberList members={inactive} me={viewer.id} />
+              <MemberList members={inactive} me={viewer.id} pins={pins} />
             </>
           )}
         </section>
@@ -65,7 +65,7 @@ async function Roster() {
   );
 }
 
-function MemberList({ members, me }: { members: Awaited<ReturnType<typeof listMembers>>; me: string }) {
+function MemberList({ members, me, pins }: { members: Awaited<ReturnType<typeof listMembers>>; me: string; pins: Set<string> }) {
   return (
     <ul>
       {members.map((m) => (
@@ -83,6 +83,18 @@ function MemberList({ members, me }: { members: Awaited<ReturnType<typeof listMe
               {!m.profile_completed_at && m.active && " · profile not filled in yet"}</p>
           </div>
           {m.is_eboard && <Tag tone="purple">E-board</Tag>}
+          {m.is_eboard && m.active && (pins.has(m.id) ? <Tag tone="blue">PIN set</Tag> : <Tag tone="gray">No PIN yet</Tag>)}
+          {m.is_eboard && pins.has(m.id) && (
+            <form action={resetPin}>
+              <input type="hidden" name="id" value={m.id} />
+              <SubmitButton
+                pendingLabel="Resetting…"
+                confirm={`Reset ${m.name}'s PIN? They're locked out of officer tools on every device until they make a new one with the E-board password.`}
+              >
+                Reset PIN
+              </SubmitButton>
+            </form>
+          )}
           {m.id !== me && m.active && (
             <form action={setMemberEboard}>
               <input type="hidden" name="id" value={m.id} />

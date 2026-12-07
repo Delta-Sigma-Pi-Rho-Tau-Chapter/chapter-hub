@@ -404,3 +404,19 @@ export async function upcomingBirthdays(today: string, days: number): Promise<{ 
   }
   return out.sort((a, b) => a.inDays - b.inDays || a.name.localeCompare(b.name));
 }
+
+// ---------- Officer PINs ----------
+// Kept out of Member on purpose so the scrambled PIN never ends up in a page sent to the browser.
+
+export type PinState = { pin_hash: string | null; pin_failed: number; pin_locked_until: string | null };
+
+export async function getPinState(memberId: string): Promise<PinState> {
+  const r = await db().from("members").select("pin_hash, pin_failed, pin_locked_until").eq("id", memberId).maybeSingle();
+  return (check(r) as PinState | null) ?? { pin_hash: null, pin_failed: 0, pin_locked_until: null };
+}
+
+/** Which officers have set a PIN (for the roster). */
+export async function membersWithPin(): Promise<Set<string>> {
+  const r = await db().from("members").select("id").eq("is_eboard", true).not("pin_hash", "is", null);
+  return new Set((check(r) as { id: string }[]).map((m) => m.id));
+}

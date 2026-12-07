@@ -2,31 +2,16 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { checkPassword, passwordVersion } from "@/lib/passwords";
-import { readSession, requireAccess, requireEboard, requireViewer, writeSession } from "@/lib/session";
+import { readSession, requireAccess, requireEboard, writeSession } from "@/lib/session";
 import { db, check } from "@/lib/db";
 import { isUuid, listMembers, type AttendanceStatus, type EventKind } from "@/lib/data";
 import { dayKey, njLocalToIso } from "@/lib/time";
 import type { FormState } from "../../login/actions";
 
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
-// ---------- Lock / unlock ----------
-
-export async function unlockEboard(_prev: FormState, form: FormData): Promise<FormState> {
-  const { officer } = await requireViewer();
-  if (!officer) return { error: "Only brothers marked as E-board on the roster can unlock this." };
-  const session = await readSession();
-  if (!session) redirect("/login");
-  if (!checkPassword("eboard", String(form.get("password") ?? ""))) {
-    await pause(800);
-    return { error: "That isn't the E-board password." };
-  }
-  // Stays unlocked for as long as this device stays signed in (until Sign out or 30 days).
-  await writeSession({ ...session, e: session.exp, ev: passwordVersion("eboard") });
-  redirect("/eboard");
-}
+// ---------- Lock ----------
+// Unlocking is done with each officer's own PIN: see src/app/login/pin/actions.ts.
 
 export async function lockEboard(): Promise<void> {
   const session = await readSession();
@@ -62,6 +47,15 @@ export async function setMemberActive(form: FormData): Promise<void> {
 }
 
 /** Adds or removes someone from the E-board list (who sees the E-board tab). */
+/** Clears an officer's PIN (forgotten, or a new officer). They make a new one with the E-board password. */
+export async function resetPin(form: FormData): Promise<void> {
+  await requireAccess("roster");
+  const id = text(form, "id");
+  if (!isUuid(id)) return;
+  check(await db().from("members").update({ pin_hash: null, pin_failed: 0, pin_locked_until: null }).eq("id", id));
+  revalidatePath("/eboard/roster");
+}
+
 export async function setMemberEboard(form: FormData): Promise<void> {
   const { member } = await requireAccess("roster");
   const id = text(form, "id");

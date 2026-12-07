@@ -4,8 +4,8 @@ import { cookies } from "next/headers";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { passwordVersion } from "./passwords";
-import { getMember, type Member } from "./data";
+import { passwordVersion, pinVersion } from "./passwords";
+import { getMember, getPinState, type Member } from "./data";
 import { accessFor, type Area } from "@/config/access";
 
 const COOKIE = "rt_session";
@@ -17,7 +17,7 @@ export type Session = {
   v: string; // chapter password version
   m: string | null; // chosen member id
   e: number; // E-board unlocked until (ms), 0 = locked. Set to the sign-in's own expiry when unlocked.
-  ev: string; // E-board password version at unlock
+  ev: string; // fingerprint of the officer's PIN at unlock (resetting the PIN locks every device)
   exp: number; // cookie expiry (ms)
 };
 
@@ -82,7 +82,7 @@ export function newSession(): Session {
 /**
  * officer: on the roster as E-board, so they see the E-board tab.
  * eboard: an officer who has also entered the E-board password on this device. Names are picked,
- * not proven, so the password is what actually guards the officer tools.
+ * not proven, so each officer's own PIN is what actually guards the officer tools.
  */
 export type Viewer = { member: Member; officer: boolean; eboard: boolean; can: Record<Area, boolean> };
 
@@ -98,7 +98,7 @@ export const requireViewer = cache(async (): Promise<Viewer> => {
   const member = await getMember(s.m);
   if (!member || !member.active) redirect("/login/who");
   const officer = member.is_eboard;
-  const eboard = officer && s.e > Date.now() && s.ev === passwordVersion("eboard");
+  const eboard = officer && s.e > Date.now() && s.ev !== "" && s.ev === pinVersion((await getPinState(member.id)).pin_hash);
   // Officer tools by position (see src/config/access.ts), only once the E-board is unlocked.
   const roles = accessFor(member.position);
   const can = Object.fromEntries(Object.entries(roles).map(([k, v]) => [k, eboard && v])) as Record<Area, boolean>;

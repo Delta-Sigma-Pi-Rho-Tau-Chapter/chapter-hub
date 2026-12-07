@@ -33,6 +33,9 @@ export async function chooseMember(form: FormData): Promise<void> {
   const next = jar.get("rt_next")?.value ?? "";
   jar.delete("rt_next");
   const target = safeNext(next);
+  // Officers type their own PIN next (it unlocks their officer tools); the PIN page then sends
+  // them on to the one-time profile screen if needed.
+  if (member.is_eboard) redirect(`/login/pin?next=${encodeURIComponent(target)}`);
   // First time in: ask for email, birthday and graduation once, then carry on.
   if (!member.profile_completed_at) redirect(`/welcome?next=${encodeURIComponent(target)}`);
   redirect(target);
