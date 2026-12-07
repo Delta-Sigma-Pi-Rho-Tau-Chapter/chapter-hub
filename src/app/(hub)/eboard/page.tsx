@@ -102,7 +102,7 @@ async function Eboard({ searchParams }: Props) {
         positions that run them.
       </p>
       <p className="text-sm text-muted">
-        Coming later: semester objectives, weekly reports, meeting minutes, proposals and the feedback inbox.
+        Coming later: weekly reports, proposals and the feedback inbox.
       </p>
     </>
   );

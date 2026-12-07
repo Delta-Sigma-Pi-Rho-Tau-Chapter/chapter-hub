@@ -95,15 +95,19 @@ async function Dashboard() {
 
       {alerts.length > 0 && <Alerts alerts={alerts} />}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-        <Link href="/dues" className="card hover:border-brand">
+      {/* Phones: a row of cards you swipe sideways (the next one peeks in). Computers: a grid. */}
+      <div
+        aria-label="Your numbers"
+        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] md:gap-4 md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden"
+      >
+        <Link href="/dues" className="card w-[78%] max-w-72 shrink-0 snap-start hover:border-brand md:w-auto md:max-w-none">
           <p className="text-sm font-semibold text-muted">Your balance</p>
           <p className={`mt-1.5 text-3xl font-extrabold ${owed > 0 ? "text-rose" : "text-navy"}`}>{fmtMoney(owed)}</p>
           <p className="mt-1 text-sm text-muted">
             {owed === 0 ? "You're all paid up" : standing.overdue.length ? `${standing.overdue.length} overdue` : "Nothing overdue"}
           </p>
         </Link>
-        <Link href="/attendance" className="card hover:border-brand">
+        <Link href="/attendance" className="card w-[78%] max-w-72 shrink-0 snap-start hover:border-brand md:w-auto md:max-w-none">
           <p className="text-sm font-semibold text-muted">Chapter attendance</p>
           <p
             className={`mt-1.5 text-3xl font-extrabold ${
@@ -119,7 +123,7 @@ async function Dashboard() {
           </p>
         </Link>
         {needHours > 0 && (
-          <Link href="/hours" className="card hover:border-brand">
+          <Link href="/hours" className="card w-[78%] max-w-72 shrink-0 snap-start hover:border-brand md:w-auto md:max-w-none">
             <p className="text-sm font-semibold text-muted">Volunteer hours</p>
             <p className="mt-1.5 text-3xl font-extrabold text-navy">
               {hours.approved} <span className="text-base font-semibold text-muted">/ {needHours}</span>
@@ -129,7 +133,7 @@ async function Dashboard() {
             </p>
           </Link>
         )}
-        <div className="rounded-xl bg-brand p-5 text-white">
+        <div className="w-[78%] max-w-72 shrink-0 snap-start rounded-xl bg-brand p-5 text-white md:w-auto md:max-w-none">
           <p className="text-sm font-semibold text-[#d9ccea]">Next up</p>
           {next ? (
             <>

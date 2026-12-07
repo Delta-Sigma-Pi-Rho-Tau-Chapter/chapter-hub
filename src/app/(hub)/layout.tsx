@@ -22,7 +22,7 @@ function Brand({ small }: { small?: boolean }) {
 export default function HubLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="min-h-screen md:flex">
-      {/* Phones: slim top bar with the account button and a Menu button on the right */}
+      {/* Phones: slim top bar plus a tab bar along the bottom (More opens the full list) */}
       <Suspense fallback={<MobileMenuFallback brand={<Brand small />} />}>
         <MobileMenu
           brand={<Brand small />}
@@ -45,7 +45,7 @@ export default function HubLayout({ children }: LayoutProps<"/">) {
           <Nav />
         </Suspense>
       </aside>
-      <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 md:p-8">
+      <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24 md:p-8">
         {/* Computers: back on the left; signed-in name and sign out in the top-right corner */}
         <div className="-mb-3 -mt-2 hidden items-center justify-between md:flex">
           <Suspense fallback={<span />}>
