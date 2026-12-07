@@ -29,7 +29,7 @@ export type AttendanceStatus = "present" | "excused" | "absent";
 
 export type Charge = { id: string; title: string; amount_cents: number; due_date: string | null };
 
-export type MyCharge = { id: string; paid: boolean; paid_at: string | null; charge: Charge };
+export type MyCharge = { id: string; paid: boolean; paid_at: string | null; claimed_at: string | null; charge: Charge };
 
 const MEMBER_COLS = "id, name, email, position, is_eboard, active, birthday, graduation, profile_completed_at";
 const EVENT_COLS = "id, title, kind, starts_at, location, attendance_required";
@@ -136,7 +136,7 @@ export async function attendanceSummary(memberId: string, sinceIso: string): Pro
 export async function chargesForMember(memberId: string): Promise<MyCharge[]> {
   const r = await db()
     .from("member_charges")
-    .select("id, paid, paid_at, charge:charges(id, title, amount_cents, due_date)")
+    .select("id, paid, paid_at, claimed_at, charge:charges(id, title, amount_cents, due_date)")
     .eq("member_id", memberId);
   const rows = check(r) as unknown as MyCharge[];
   return rows.sort((a, b) => (a.charge.due_date ?? "9999").localeCompare(b.charge.due_date ?? "9999"));
@@ -153,8 +153,8 @@ export async function listCharges(limit: number): Promise<Charge[]> {
 
 export async function ledgerRows(chargeIds: string[]) {
   if (chargeIds.length === 0) return [];
-  const r = await db().from("member_charges").select("id, charge_id, member_id, paid").in("charge_id", chargeIds);
-  return check(r) as { id: string; charge_id: string; member_id: string; paid: boolean }[];
+  const r = await db().from("member_charges").select("id, charge_id, member_id, paid, claimed_at").in("charge_id", chargeIds);
+  return check(r) as { id: string; charge_id: string; member_id: string; paid: boolean; claimed_at: string | null }[];
 }
 
 /** Every unpaid charge in the chapter, with who owes it. Used for the E-board Standing page. */
@@ -419,4 +419,185 @@ export async function getPinState(memberId: string): Promise<PinState> {
 export async function membersWithPin(): Promise<Set<string>> {
   const r = await db().from("members").select("id").not("pin_hash", "is", null);
   return new Set((check(r) as { id: string }[]).map((m) => m.id));
+}
+
+// ---------- Semester snapshots ----------
+
+export type SemesterReport = {
+  id: string;
+  semester_name: string;
+  starts_on: string | null;
+  ends_on: string | null;
+  standing: unknown;
+  created_at: string;
+};
+
+export async function listSemesterReports(): Promise<Omit<SemesterReport, "standing">[]> {
+  const r = await db().from("semester_reports").select("id, semester_name, starts_on, ends_on, created_at").order("created_at", { ascending: false });
+  return check(r) as Omit<SemesterReport, "standing">[];
+}
+
+export async function getSemesterReport(id: string): Promise<SemesterReport | null> {
+  if (!isUuid(id)) return null;
+  const r = await db().from("semester_reports").select("id, semester_name, starts_on, ends_on, standing, created_at").eq("id", id).maybeSingle();
+  return check(r) as SemesterReport | null;
+}
+
+/** Brothers who tapped "I paid" and are waiting for the VP of Finance to confirm. */
+export type PaymentClaim = { id: string; member_id: string; claimed_at: string; charge: Charge };
+
+export async function paymentClaims(): Promise<PaymentClaim[]> {
+  const r = await db()
+    .from("member_charges")
+    .select("id, member_id, claimed_at, charge:charges(id, title, amount_cents, due_date)")
+    .eq("paid", false)
+    .not("claimed_at", "is", null)
+    .order("claimed_at");
+  return check(r) as unknown as PaymentClaim[];
+}
+
+// ---------- Reimbursements ----------
+
+export type ReimbursementStatus = "pending" | "approved" | "paid" | "denied";
+
+export type Reimbursement = {
+  id: string;
+  member_id: string;
+  amount_cents: number;
+  description: string;
+  spent_on: string;
+  receipt_path: string | null;
+  status: ReimbursementStatus;
+  review_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+};
+
+const REIMB_COLS = "id, member_id, amount_cents, description, spent_on, receipt_path, status, review_note, reviewed_at, created_at";
+
+export async function reimbursementsForMember(memberId: string): Promise<Reimbursement[]> {
+  const r = await db().from("reimbursements").select(REIMB_COLS).eq("member_id", memberId).order("created_at", { ascending: false }).limit(30);
+  return check(r) as Reimbursement[];
+}
+
+/** `open`: waiting for approval or payment. Otherwise the most recent finished ones. */
+export async function listReimbursements(open: boolean): Promise<Reimbursement[]> {
+  const q = db().from("reimbursements").select(REIMB_COLS);
+  const r = open
+    ? await q.in("status", ["pending", "approved"]).order("created_at")
+    : await q.in("status", ["paid", "denied"]).order("reviewed_at", { ascending: false }).limit(40);
+  return check(r) as Reimbursement[];
+}
+
+export async function getReimbursement(id: string): Promise<Reimbursement | null> {
+  if (!isUuid(id)) return null;
+  return check(await db().from("reimbursements").select(REIMB_COLS).eq("id", id).maybeSingle()) as Reimbursement | null;
+}
+
+// ---------- Meetings and action items ----------
+
+export type MeetingAudience = "eboard" | "chapter";
+
+export type Meeting = {
+  id: string;
+  title: string;
+  audience: MeetingAudience;
+  held_on: string;
+  agenda: string | null;
+  minutes: string | null;
+  author_id: string | null;
+  updated_at: string;
+};
+
+const MEETING_COLS = "id, title, audience, held_on, agenda, minutes, author_id, updated_at";
+
+/** Chapter meetings for everyone; E-board meetings too when `withEboard`. Newest first. */
+export async function listMeetings(withEboard: boolean, limit = 60): Promise<Meeting[]> {
+  let q = db().from("meetings").select(MEETING_COLS);
+  if (!withEboard) q = q.eq("audience", "chapter");
+  return check(await q.order("held_on", { ascending: false }).order("created_at", { ascending: false }).limit(limit)) as Meeting[];
+}
+
+export async function getMeeting(id: string): Promise<Meeting | null> {
+  if (!isUuid(id)) return null;
+  return check(await db().from("meetings").select(MEETING_COLS).eq("id", id).maybeSingle()) as Meeting | null;
+}
+
+export type ActionItem = {
+  id: string;
+  meeting_id: string | null;
+  title: string;
+  owner_id: string | null;
+  due_on: string | null;
+  done_at: string | null;
+  created_at: string;
+  meeting: { title: string; audience: MeetingAudience } | null;
+};
+
+const ITEM_COLS = "id, meeting_id, title, owner_id, due_on, done_at, created_at, meeting:meetings (title, audience)";
+
+export async function actionItemsForMeeting(meetingId: string): Promise<ActionItem[]> {
+  const r = await db().from("action_items").select(ITEM_COLS).eq("meeting_id", meetingId).order("created_at");
+  return check(r) as unknown as ActionItem[];
+}
+
+/** A brother's unfinished action items, soonest due first. */
+export async function openActionItemsFor(memberId: string): Promise<ActionItem[]> {
+  const r = await db()
+    .from("action_items")
+    .select(ITEM_COLS)
+    .eq("owner_id", memberId)
+    .is("done_at", null)
+    .order("due_on", { ascending: true, nullsFirst: false })
+    .limit(30);
+  return check(r) as unknown as ActionItem[];
+}
+
+/** Open action items for every meeting the viewer can see, for the meetings list. */
+export async function openActionCounts(): Promise<Map<string, number>> {
+  const r = await db().from("action_items").select("meeting_id").is("done_at", null);
+  const out = new Map<string, number>();
+  for (const row of check(r) as { meeting_id: string | null }[]) {
+    if (row.meeting_id) out.set(row.meeting_id, (out.get(row.meeting_id) ?? 0) + 1);
+  }
+  return out;
+}
+
+export async function getActionItem(id: string): Promise<Pick<ActionItem, "id" | "owner_id" | "meeting_id"> | null> {
+  if (!isUuid(id)) return null;
+  return check(await db().from("action_items").select("id, owner_id, meeting_id").eq("id", id).maybeSingle());
+}
+
+// ---------- Officer objectives ----------
+
+export type ObjectiveStatus = "not_started" | "on_track" | "at_risk" | "done";
+
+export type Objective = {
+  id: string;
+  owner_id: string;
+  semester: string;
+  title: string;
+  details: string | null;
+  status: ObjectiveStatus;
+  progress: number;
+  update_note: string | null;
+  updated_at: string;
+};
+
+const OBJ_COLS = "id, owner_id, semester, title, details, status, progress, update_note, updated_at";
+
+export async function listObjectives(semester: string): Promise<Objective[]> {
+  const r = await db().from("objectives").select(OBJ_COLS).eq("semester", semester).order("created_at");
+  return check(r) as Objective[];
+}
+
+/** Every semester that has objectives, newest first. */
+export async function objectiveSemesters(): Promise<string[]> {
+  const r = await db().from("objectives").select("semester, created_at").order("created_at", { ascending: false }).limit(2000);
+  return [...new Set((check(r) as { semester: string }[]).map((x) => x.semester))];
+}
+
+export async function getObjective(id: string): Promise<Objective | null> {
+  if (!isUuid(id)) return null;
+  return check(await db().from("objectives").select(OBJ_COLS).eq("id", id).maybeSingle()) as Objective | null;
 }

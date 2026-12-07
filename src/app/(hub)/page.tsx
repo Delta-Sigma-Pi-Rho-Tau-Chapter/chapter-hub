@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ActionItemRow } from "@/components/ActionItemRow";
 import { Gallery } from "@/components/Gallery";
 import { PostBody } from "@/components/PostBody";
 import { KindTag, Loading, PageHeader, Tag } from "@/components/ui";
 import { galleryPhotos } from "@/config/gallery";
 import { requireViewer } from "@/lib/session";
-import { attendanceForMember, countPending, getSettings, listAnnouncements, unvotedPolls, upcomingBirthdays } from "@/lib/data";
+import { attendanceForMember, countPending, listReimbursements, openActionItemsFor, paymentClaims, getSettings, listAnnouncements, unvotedPolls, upcomingBirthdays } from "@/lib/data";
 import type { CalendarItem } from "@/lib/calendar";
 import { fmtBirthday } from "@/lib/profile";
 import { upcomingItems } from "@/lib/calendar";
@@ -24,9 +25,9 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  const { member, can } = await requireViewer();
+  const { member, can, eboard } = await requireViewer();
   const settings = await getSettings();
-  const [standing, upcoming, posts, polls, birthdays, excusesWaiting, hoursWaiting, mine] = await Promise.all([
+  const [standing, upcoming, posts, polls, birthdays, excusesWaiting, hoursWaiting, mine, claims, reimb, todos] = await Promise.all([
     memberStanding(member.id, settings),
     upcomingItems(6, settings),
     listAnnouncements(3),
@@ -35,6 +36,9 @@ async function Dashboard() {
     can.excuses ? countPending("excuse_requests") : 0,
     can.hours && settings.hours_need_approval ? countPending("volunteer_hours") : 0,
     attendanceForMember(member.id),
+    can.dues ? paymentClaims() : [],
+    can.dues ? listReimbursements(true) : [],
+    openActionItemsFor(member.id),
   ]);
   // Required hub events happening right now (Google Calendar events have no check-in).
   const live = upcoming.filter((e) => e.source === "hub" && e.attendance_required && isAttendanceLive(e.starts_at));
@@ -48,6 +52,21 @@ async function Dashboard() {
       level: "notice",
       text: `E-board: ${excusesWaiting} excuse ${excusesWaiting === 1 ? "request is" : "requests are"} waiting for a decision.`,
       href: "/eboard/excuses",
+    });
+  }
+  if (claims.length) {
+    alerts.push({
+      level: "notice",
+      text: `E-board: ${claims.length} ${claims.length === 1 ? "brother says they" : "brothers say they"} paid on Venmo. Confirm on the ledger.`,
+      href: "/eboard/dues",
+    });
+  }
+  const reimbToReview = reimb.filter((r) => r.status === "pending").length;
+  if (reimbToReview) {
+    alerts.push({
+      level: "notice",
+      text: `E-board: ${reimbToReview} reimbursement ${reimbToReview === 1 ? "request" : "requests"} to review.`,
+      href: "/eboard/reimbursements",
     });
   }
   if (hoursWaiting) {
@@ -120,6 +139,22 @@ async function Dashboard() {
           )}
         </div>
       </div>
+
+      {todos.length > 0 && (
+        <section className="card">
+          <div className="mb-1 flex items-center justify-between">
+            <h2 className="section-title">Your action items</h2>
+            <Link href="/meetings" className="text-sm font-semibold text-navy">
+              Meetings
+            </Link>
+          </div>
+          <ul>
+            {todos.slice(0, 5).map((i) => (
+              <ActionItemRow key={i.id} item={i} canToggle showMeeting={eboard || i.meeting?.audience === "chapter"} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {birthdays.length > 0 && (
         <section className="card flex flex-wrap items-center gap-x-4 gap-y-2">

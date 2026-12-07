@@ -24,12 +24,16 @@ const TOOLS: { href: string; title: string; body: string; area?: Area }[] = [
   { href: "/eboard/standing", title: "Standing", body: "Who's behind on attendance, volunteer hours or dues this semester.", area: "standing" },
   { href: "/eboard/excuses", title: "Excuse requests", body: "Approve or deny brothers who asked to miss a required event.", area: "excuses" },
   { href: "/eboard/hours", title: "Volunteer hours", body: "Approve hours brothers logged, or log hours for a group event.", area: "hours" },
+  { href: "/meetings", title: "Meetings", body: "Write agendas and minutes, and give brothers action items to follow up on." },
+  { href: "/eboard/objectives", title: "Semester objectives", body: "Each officer’s goals for the semester and how they’re going." },
   { href: "/polls", title: "Polls", body: "Ask the chapter: date-night spots, mixer dates, anything with options." },
   { href: "/announcements", title: "Announcements", body: "Post announcements and newsletters. Pin the important ones." },
   { href: "/eboard/dues", title: "Dues ledger", body: "Create charges for the chapter and mark who has paid.", area: "dues" },
+  { href: "/eboard/reimbursements", title: "Reimbursements", body: "Approve receipts brothers sent in and track who still needs paying back.", area: "dues" },
   { href: "/attendance", title: "Take attendance", body: "Open an event's QR check-in and mark excused absences.", area: "attendance" },
   { href: "/calendar", title: "Calendar", body: "Add, edit and remove chapter events." },
   { href: "/eboard/roster", title: "Roster", body: "Add new brothers, set positions, choose who is E-board, and deactivate people who graduated.", area: "roster" },
+  { href: "/eboard/semester", title: "Semesters", body: "Start a new semester and look back at saved standing from past ones.", area: "standing" },
   { href: "/eboard/settings", title: "Chapter settings", body: "Semester dates, attendance and volunteer hour requirements, Venmo." },
 ];
 

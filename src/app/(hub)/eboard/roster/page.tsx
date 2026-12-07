@@ -5,23 +5,30 @@ import { Suspense } from "react";
 import { Loading, PageHeader, Tag } from "@/components/ui";
 import { requireAccess } from "@/lib/session";
 import { listMembers, membersWithPin } from "@/lib/data";
-import { addMember, resetPin, setMemberActive, setMemberEboard } from "../actions";
+import Link from "next/link";
+import { resetPin, setMemberActive, setMemberEboard } from "../actions";
+import { BulkAddForm, MemberForm } from "./RosterForms";
+import { RosterSearch } from "./RosterSearch";
 
 export const metadata: Metadata = { title: "Roster" };
 
-export default function RosterPage() {
+type Props = { searchParams: Promise<{ edit?: string }> };
+
+export default function RosterPage({ searchParams }: Props) {
   return (
     <Suspense fallback={<Loading label="Loading the roster…" />}>
-      <Roster />
+      <Roster searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Roster() {
+async function Roster({ searchParams }: Props) {
   const { member: viewer } = await requireAccess("roster");
+  const { edit } = await searchParams;
   const [members, pins] = await Promise.all([listMembers({ includeInactive: true }), membersWithPin()]);
   const active = members.filter((m) => m.active);
   const inactive = members.filter((m) => !m.active);
+  const editing = edit ? members.find((m) => m.id === edit) : undefined;
 
   return (
     <>
@@ -29,34 +36,33 @@ async function Roster() {
         <Tag tone="purple">{active.length} active brothers</Tag>
       </PageHeader>
       <div className="flex flex-wrap items-start gap-4">
-        <form action={addMember} className="card flex flex-[1_1_300px] flex-col gap-3">
-          <h2 className="section-title">Add a brother</h2>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            Name (as it should appear)
-            <input name="name" required className="field" placeholder="First L." />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            Email
-            <input name="email" type="email" className="field" placeholder="Optional" />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            Position
-            <input name="position" className="field" placeholder="Leave empty for brothers" />
-          </label>
-          <label className="flex items-center gap-2.5 text-sm">
-            <input name="is_eboard" type="checkbox" className="size-[18px]" />
-            On the E-board
-          </label>
-          <p className="text-sm text-muted">E-board members see the E-board tab. Their PIN unlocks it (they make it once with the E-board password).</p>
-          <button className="btn-primary">Add to roster</button>
-        </form>
+        <div className="flex flex-[1_1_300px] flex-col gap-4">
+          <section className="card flex flex-col gap-3">
+            <h2 className="section-title">{editing ? `Edit ${editing.name}` : "Add a brother"}</h2>
+            <MemberForm
+              member={editing && { id: editing.id, name: editing.name, email: editing.email, position: editing.position, is_eboard: editing.is_eboard }}
+              isSelf={editing?.id === viewer.id}
+            />
+            <p className="text-sm text-muted">
+              E-board members see the E-board tab. Their PIN unlocks it (they make it once with the E-board password).
+            </p>
+          </section>
+          {!editing && (
+            <section className="card flex flex-col gap-3">
+              <h2 className="section-title">Add a pledge class</h2>
+              <BulkAddForm />
+            </section>
+          )}
+        </div>
         <section className="card min-w-0 flex-[2_1_440px]">
           <h2 className="section-title mb-2">Active</h2>
-          <MemberList members={active} me={viewer.id} pins={pins} />
+          <RosterSearch>
+            <MemberList members={active} me={viewer.id} pins={pins} editing={editing?.id} />
+          </RosterSearch>
           {inactive.length > 0 && (
             <>
               <h2 className="section-title mb-2 mt-6">Inactive (graduated or left)</h2>
-              <MemberList members={inactive} me={viewer.id} pins={pins} />
+              <MemberList members={inactive} me={viewer.id} pins={pins} editing={editing?.id} />
             </>
           )}
         </section>
@@ -65,11 +71,25 @@ async function Roster() {
   );
 }
 
-function MemberList({ members, me, pins }: { members: Awaited<ReturnType<typeof listMembers>>; me: string; pins: Set<string> }) {
+function MemberList({
+  members,
+  me,
+  pins,
+  editing,
+}: {
+  members: Awaited<ReturnType<typeof listMembers>>;
+  me: string;
+  pins: Set<string>;
+  editing?: string;
+}) {
   return (
     <ul>
       {members.map((m) => (
-        <li key={m.id} className="flex flex-wrap items-center gap-3 border-t border-[#efeaf5] py-2.5">
+        <li
+          key={m.id}
+          data-name={`${m.name} ${m.position ?? ""}`.toLowerCase()}
+          className={`flex flex-wrap items-center gap-3 border-t border-[#efeaf5] py-2.5 ${editing === m.id ? "-mx-2 rounded-lg bg-gold-soft px-2" : ""}`}
+        >
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">{m.name}</p>
             <p className="text-sm text-muted">{[
@@ -83,6 +103,12 @@ function MemberList({ members, me, pins }: { members: Awaited<ReturnType<typeof 
               {!m.profile_completed_at && m.active && " · profile not filled in yet"}</p>
           </div>
           {m.is_eboard && <Tag tone="purple">E-board</Tag>}
+          <Link
+            href={`/eboard/roster?edit=${m.id}`}
+            className="flex min-h-9 items-center rounded-lg border border-line px-3 text-sm font-semibold text-brand hover:bg-brand-soft"
+          >
+            Edit
+          </Link>
           {m.active && (pins.has(m.id) ? <Tag tone="blue">PIN set</Tag> : <Tag tone="gray">No PIN yet</Tag>)}
           {pins.has(m.id) && (
             <form action={resetPin}>

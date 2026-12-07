@@ -21,21 +21,73 @@ export async function lockEboard(): Promise<void> {
 
 // ---------- Roster ----------
 
-export async function addMember(form: FormData): Promise<void> {
-  await requireAccess("roster");
-  const name = text(form, "name");
-  if (!name) return;
-  check(
-    await db()
-      .from("members")
-      .insert({
-        name,
-        email: text(form, "email") || null,
-        position: text(form, "position") || null,
-        is_eboard: form.get("is_eboard") === "on",
-      }),
-  );
+export type RosterState = { error?: string; ok?: string };
+
+/** Adds a brother, or (with an id) edits their name, email, position and E-board status. */
+export async function saveMember(_prev: RosterState, form: FormData): Promise<RosterState> {
+  const { member: viewer } = await requireAccess("roster");
+  const id = text(form, "id");
+  const name = text(form, "name").replace(/\s+/g, " ");
+  if (!name) return { error: "Enter a name." };
+  if (id && !isUuid(id)) return { error: "That brother wasn't found." };
+  const row = {
+    name,
+    email: text(form, "email").toLowerCase() || null,
+    position: text(form, "position").replace(/\s+/g, " ") || null,
+    // You can't take yourself off E-board by accident.
+    is_eboard: id === viewer.id ? true : form.get("is_eboard") === "on",
+  };
+  const r = id ? await db().from("members").update(row).eq("id", id) : await db().from("members").insert(row);
+  if (r.error) {
+    console.error("Saving member failed:", r.error.message);
+    return { error: "That didn't save. Try again." };
+  }
   revalidatePath("/eboard/roster");
+  revalidatePath("/", "layout");
+  if (id) redirect("/eboard/roster");
+  return { ok: `Added ${name}.` };
+}
+
+/**
+ * Adds a whole pledge class at once: one brother per line, optionally "Name, Position".
+ * Names already on the roster are skipped.
+ */
+export async function addMembers(_prev: RosterState, form: FormData): Promise<RosterState> {
+  await requireAccess("roster");
+  const lines = text(form, "names")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return { error: "Paste at least one name." };
+  if (lines.length > 150) return { error: "That's more than 150 lines. Add them in smaller batches." };
+  const existing = new Set((await listMembers({ includeInactive: true })).map((m) => m.name.toLowerCase()));
+  const rows: { name: string; position: string | null }[] = [];
+  const skipped: string[] = [];
+  for (const line of lines) {
+    const [rawName, ...rest] = line.split(/\t|,/);
+    const name = rawName.trim().replace(/\s+/g, " ");
+    const position = rest.join(",").trim() || null;
+    if (!name) continue;
+    if (existing.has(name.toLowerCase())) {
+      skipped.push(name);
+      continue;
+    }
+    existing.add(name.toLowerCase());
+    rows.push({ name, position });
+  }
+  if (rows.length > 0) {
+    const r = await db().from("members").insert(rows);
+    if (r.error) {
+      console.error("Bulk add failed:", r.error.message);
+      return { error: "Nobody was added. Try again." };
+    }
+  }
+  revalidatePath("/eboard/roster");
+  return {
+    ok:
+      `Added ${rows.length} ${rows.length === 1 ? "brother" : "brothers"}.` +
+      (skipped.length ? ` Skipped ${skipped.length} already on the roster: ${skipped.join(", ")}.` : ""),
+  };
 }
 
 export async function setMemberActive(form: FormData): Promise<void> {
@@ -46,7 +98,6 @@ export async function setMemberActive(form: FormData): Promise<void> {
   revalidatePath("/eboard/roster");
 }
 
-/** Adds or removes someone from the E-board list (who sees the E-board tab). */
 /** Clears a brother's PIN (forgotten, or someone else made it). They make a new one next time they pick their name. */
 export async function resetPin(form: FormData): Promise<void> {
   await requireAccess("roster");
@@ -56,6 +107,7 @@ export async function resetPin(form: FormData): Promise<void> {
   revalidatePath("/eboard/roster");
 }
 
+/** Adds or removes someone from the E-board list (who sees the E-board tab). */
 export async function setMemberEboard(form: FormData): Promise<void> {
   const { member } = await requireAccess("roster");
   const id = text(form, "id");
@@ -167,9 +219,10 @@ export async function setPaid(form: FormData): Promise<void> {
   check(
     await db()
       .from("member_charges")
-      .update({ paid, paid_at: paid ? new Date().toISOString() : null })
+      .update({ paid, paid_at: paid ? new Date().toISOString() : null, claimed_at: null })
       .eq("id", id),
   );
   revalidatePath("/eboard/dues");
   revalidatePath("/dues");
+  revalidatePath("/");
 }

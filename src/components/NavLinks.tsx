@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/attendance", label: "Attendance" },
   { href: "/hours", label: "Volunteer hours" },
   { href: "/polls", label: "Polls" },
+  { href: "/meetings", label: "Meetings" },
   { href: "/dues", label: "Dues" },
   { href: "/eboard", label: "E-board" },
 ];
