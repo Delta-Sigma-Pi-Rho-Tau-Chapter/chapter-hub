@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Link from "next/link";
+import { Loading, PageHeader, Tag } from "@/components/ui";
+import { requireViewer, EBOARD_HOURS } from "@/lib/session";
+import { UnlockForm } from "./UnlockForm";
+
+export const metadata: Metadata = { title: "E-board" };
+
+export default function EboardPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Eboard />
+    </Suspense>
+  );
+}
+
+const TOOLS = [
+  { href: "/eboard/roster", title: "Roster", body: "Add new brothers, set positions, and deactivate people who graduated." },
+  { href: "/eboard/dues", title: "Dues ledger", body: "Create charges for the chapter and mark who has paid." },
+  { href: "/attendance", title: "Take attendance", body: "Open an event's QR check-in and mark excused absences." },
+  { href: "/calendar", title: "Calendar", body: "Add and remove chapter events." },
+];
+
+async function Eboard() {
+  const { eboard } = await requireViewer();
+
+  if (!eboard) {
+    return (
+      <section className="card mx-auto mt-6 flex w-full max-w-md flex-col gap-4">
+        <div aria-hidden="true" className="flex size-12 items-center justify-center rounded-xl bg-brand-soft">
+          <svg width="22" height="22" viewBox="0 0 22 22">
+            <rect x="4" y="10" width="14" height="9" rx="2" fill="none" stroke="#330066" strokeWidth="1.8" />
+            <path d="M7.5 10V7a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="#330066" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </div>
+        <h1 className="text-xl font-extrabold text-brand">E-board only</h1>
+        <p className="text-sm leading-relaxed">
+          The roster, dues ledger and attendance tools are for officers. Enter the E-board password to continue.
+        </p>
+        <UnlockForm />
+        <p className="text-sm text-muted">
+          Stays unlocked on this device for {EBOARD_HOURS} hours. The President changes this password when officers turn over.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader eyebrow="Officers" title="E-board">
+        <Tag tone="purple">Unlocked for {EBOARD_HOURS} hours</Tag>
+      </PageHeader>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
+        {TOOLS.map((t) => (
+          <Link key={t.href} href={t.href} className="card hover:border-brand">
+            <h2 className="section-title">{t.title}</h2>
+            <p className="mt-1 text-sm text-muted">{t.body}</p>
+          </Link>
+        ))}
+      </div>
+      <p className="text-sm text-muted">
+        Coming in later phases: semester objectives, weekly reports, meeting minutes, proposals and the feedback inbox.
+      </p>
+    </>
+  );
+}

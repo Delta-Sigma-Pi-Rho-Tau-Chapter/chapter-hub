@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* Delta Sigma Pi colors. "-soft" tints are for tags and badges; "-ink" is the matching text color. */
+@theme {
+  --color-brand: #330066;
+  --color-brand-mid: #452080;
+  --color-brand-soft: #ebe3f4;
+  --color-gold: #f7b910;
+  --color-gold-soft: #fef2d0;
+  --color-gold-ink: #6b4e00;
+  --color-navy: #0038a8;
+  --color-navy-soft: #e3eaf7;
+  --color-rose: #c40043;
+  --color-rose-soft: #fae3eb;
+  --color-rose-ink: #a3003a;
+  --color-silver: #adafaa;
+  --color-silver-soft: #eeefec;
+  --color-silver-ink: #4a4c47;
+  --color-ink: #1e1530;
+  --color-muted: #5a5068;
+  --color-line: #e4ddee;
+  --color-canvas: #f6f4f9;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-white p-5;
+  }
+  .field {
+    @apply min-h-11 rounded-lg border border-[#cfc6dc] bg-white px-3 text-sm font-normal text-ink;
+  }
+  .btn-primary {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-mid disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-brand bg-white px-4 text-sm font-semibold text-brand hover:bg-brand-soft;
+  }
+  .tag {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap;
+  }
+  .section-title {
+    @apply text-[17px] font-bold text-brand;
+  }
+}
