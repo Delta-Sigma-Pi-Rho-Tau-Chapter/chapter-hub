@@ -16,10 +16,14 @@ export default function EboardPage() {
 }
 
 const TOOLS = [
-  { href: "/eboard/roster", title: "Roster", body: "Add new brothers, set positions, and deactivate people who graduated." },
+  { href: "/eboard/standing", title: "Standing", body: "Who's behind on attendance, volunteer hours or dues this semester." },
+  { href: "/eboard/hours", title: "Volunteer hours", body: "Approve hours brothers logged, or log hours for a group event." },
+  { href: "/announcements", title: "Announcements", body: "Post announcements and newsletters. Pin the important ones." },
   { href: "/eboard/dues", title: "Dues ledger", body: "Create charges for the chapter and mark who has paid." },
   { href: "/attendance", title: "Take attendance", body: "Open an event's QR check-in and mark excused absences." },
-  { href: "/calendar", title: "Calendar", body: "Add and remove chapter events." },
+  { href: "/calendar", title: "Calendar", body: "Add, edit and remove chapter events." },
+  { href: "/eboard/roster", title: "Roster", body: "Add new brothers, set positions, and deactivate people who graduated." },
+  { href: "/eboard/settings", title: "Chapter settings", body: "Semester dates, attendance and volunteer hour requirements, Venmo." },
 ];
 
 async function Eboard() {
@@ -60,7 +64,7 @@ async function Eboard() {
         ))}
       </div>
       <p className="text-sm text-muted">
-        Coming in later phases: semester objectives, weekly reports, meeting minutes, proposals and the feedback inbox.
+        Coming later: polls, semester objectives, weekly reports, meeting minutes, proposals and the feedback inbox.
       </p>
     </>
   );

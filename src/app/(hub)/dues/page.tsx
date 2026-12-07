@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Loading, PageHeader, Tag } from "@/components/ui";
 import { requireViewer } from "@/lib/session";
-import { chargesForMember } from "@/lib/data";
-import { venmo } from "@/config/payments";
+import { chargesForMember, getSettings } from "@/lib/data";
 import { dayKey, fmtDate, fmtDueDate, fmtMoney } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Dues" };
@@ -18,7 +17,8 @@ export default function DuesPage() {
 
 async function Dues() {
   const { member } = await requireViewer();
-  const charges = await chargesForMember(member.id);
+  const [charges, settings] = await Promise.all([chargesForMember(member.id), getSettings()]);
+  const venmo = { handle: settings.venmo_handle, url: `https://venmo.com/u/${encodeURIComponent(settings.venmo_handle)}` };
   const owed = charges.filter((c) => !c.paid).reduce((s, c) => s + c.charge.amount_cents, 0);
   const paidTotal = charges.filter((c) => c.paid).reduce((s, c) => s + c.charge.amount_cents, 0);
   const today = dayKey(new Date());

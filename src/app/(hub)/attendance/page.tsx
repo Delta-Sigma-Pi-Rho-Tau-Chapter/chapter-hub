@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { KindTag, Loading, PageHeader, StatusTag, Tag } from "@/components/ui";
 import { requireViewer } from "@/lib/session";
-import { attendanceForMember, attendanceSummary, listRecentEvents } from "@/lib/data";
-import { fmtWhen, isPast } from "@/lib/time";
+import { attendanceForMember, attendanceSummary, getSettings, listRecentEvents, semesterStartIso } from "@/lib/data";
+import { fmtDueDate, fmtWhen, isPast } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Attendance" };
 
@@ -18,8 +18,9 @@ export default function AttendancePage() {
 
 async function Attendance() {
   const { member, eboard } = await requireViewer();
+  const settings = await getSettings();
   const [summary, mine, events] = await Promise.all([
-    attendanceSummary(member.id),
+    attendanceSummary(member.id, semesterStartIso(settings)),
     attendanceForMember(member.id),
     listRecentEvents(25),
   ]);
@@ -30,8 +31,17 @@ async function Attendance() {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         <div className="card">
           <p className="text-sm font-semibold text-muted">Attendance rate</p>
-          <p className="mt-1.5 text-3xl font-extrabold text-brand">{summary.rate === null ? "—" : `${summary.rate}%`}</p>
-          <p className="mt-1 text-sm text-muted">Required events in the last 6 months</p>
+          <p
+            className={`mt-1.5 text-3xl font-extrabold ${
+              summary.rate !== null && summary.rate < settings.attendance_min_pct ? "text-rose" : "text-brand"
+            }`}
+          >
+            {summary.rate === null ? "—" : `${summary.rate}%`}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            Requirement: {settings.attendance_min_pct}% of required events
+            {settings.semester_start ? ` since ${fmtDueDate(settings.semester_start)}` : " (last 6 months)"}
+          </p>
         </div>
         <div className="card">
           <p className="text-sm font-semibold text-muted">Present</p>

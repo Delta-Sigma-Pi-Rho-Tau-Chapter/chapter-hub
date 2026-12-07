@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Gallery } from "@/components/Gallery";
-import { KindTag, Loading, PageHeader } from "@/components/ui";
+import { PostBody } from "@/components/PostBody";
+import { KindTag, Loading, PageHeader, Tag } from "@/components/ui";
 import { galleryPhotos } from "@/config/gallery";
 import { requireViewer } from "@/lib/session";
-import { attendanceSummary, chargesForMember, listUpcomingEvents } from "@/lib/data";
-import { fmtDate, fmtDueDate, fmtMoney, fmtWhen } from "@/lib/time";
+import { getSettings, listAnnouncements, listUpcomingEvents } from "@/lib/data";
+import { memberStanding, type Alert } from "@/lib/standing";
+import { fmtDate, fmtDueDate, fmtMoney, fmtWhen, isWithinDays } from "@/lib/time";
 
 export default function DashboardPage() {
   return (
@@ -20,39 +22,59 @@ export default function DashboardPage() {
 
 async function Dashboard() {
   const { member } = await requireViewer();
-  const [charges, attendance, upcoming] = await Promise.all([
-    chargesForMember(member.id),
-    attendanceSummary(member.id),
+  const settings = await getSettings();
+  const [standing, upcoming, posts] = await Promise.all([
+    memberStanding(member.id, settings),
     listUpcomingEvents(6),
+    listAnnouncements(3),
   ]);
-  const unpaid = charges.filter((c) => !c.paid);
-  const owed = unpaid.reduce((sum, c) => sum + c.charge.amount_cents, 0);
-  const nextDue = unpaid.find((c) => c.charge.due_date)?.charge.due_date ?? null;
+  const { attendance, hours } = standing;
+  const owed = standing.owedCents;
   const next = upcoming[0];
+  // Pinned posts, or else anything from the last two weeks
+  const fresh = posts.filter((p) => p.pinned || isWithinDays(p.created_at, 14));
+  const needHours = settings.service_hours_required;
 
   return (
     <>
       <PageHeader eyebrow="Rho Tau" title={`Welcome back, ${member.name.split(" ")[0]}`} />
+
+      {standing.alerts.length > 0 && <Alerts alerts={standing.alerts} />}
+
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         <Link href="/dues" className="card hover:border-brand">
           <p className="text-sm font-semibold text-muted">Your balance</p>
           <p className={`mt-1.5 text-3xl font-extrabold ${owed > 0 ? "text-rose" : "text-navy"}`}>{fmtMoney(owed)}</p>
           <p className="mt-1 text-sm text-muted">
-            {owed === 0 ? "You're all paid up" : `${unpaid.length} unpaid · next due ${fmtDueDate(nextDue)}`}
+            {owed === 0 ? "You're all paid up" : standing.overdue.length ? `${standing.overdue.length} overdue` : "Nothing overdue"}
           </p>
         </Link>
         <Link href="/attendance" className="card hover:border-brand">
           <p className="text-sm font-semibold text-muted">Chapter attendance</p>
-          <p className="mt-1.5 text-3xl font-extrabold text-brand">
+          <p
+            className={`mt-1.5 text-3xl font-extrabold ${
+              attendance.rate !== null && attendance.rate < settings.attendance_min_pct ? "text-rose" : "text-brand"
+            }`}
+          >
             {attendance.rate === null ? "—" : `${attendance.rate}%`}
           </p>
           <p className="mt-1 text-sm text-muted">
             {attendance.counted === 0
               ? "No required events yet"
-              : `${attendance.present} of ${attendance.counted} required events`}
-            {attendance.excused > 0 && ` · ${attendance.excused} excused`}
+              : `${attendance.present} of ${attendance.counted} required · need ${settings.attendance_min_pct}%`}
           </p>
         </Link>
+        {needHours > 0 && (
+          <Link href="/hours" className="card hover:border-brand">
+            <p className="text-sm font-semibold text-muted">Volunteer hours</p>
+            <p className="mt-1.5 text-3xl font-extrabold text-navy">
+              {hours.approved} <span className="text-base font-semibold text-muted">/ {needHours}</span>
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              {hours.approved >= needHours ? "Requirement met" : `${hours.pending > 0 ? `${hours.pending} pending · ` : ""}Log hours`}
+            </p>
+          </Link>
+        )}
         <div className="rounded-xl bg-brand p-5 text-white">
           <p className="text-sm font-semibold text-[#d9ccea]">Next up</p>
           {next ? (
@@ -65,6 +87,32 @@ async function Dashboard() {
           )}
         </div>
       </div>
+
+      {fresh.length > 0 && (
+        <section className="card">
+          <div className="mb-1 flex items-center justify-between">
+            <h2 className="section-title">Announcements</h2>
+            <Link href="/announcements" className="text-sm font-semibold text-navy">
+              See all
+            </Link>
+          </div>
+          <ul>
+            {fresh.map((p) => (
+              <li key={p.id} className="flex flex-col gap-1.5 border-t border-[#efeaf5] py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href="/announcements" className="font-semibold text-brand hover:underline">
+                    {p.title}
+                  </Link>
+                  {p.kind === "newsletter" && <Tag tone="gold">Newsletter</Tag>}
+                  <span className="text-xs text-muted">{fmtDate(p.created_at, { month: "short", day: "numeric" })}</span>
+                </div>
+                <PostBody text={p.body} clamp />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="card">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="section-title">Upcoming events</h2>
@@ -92,6 +140,35 @@ async function Dashboard() {
           ))}
         </ul>
       </section>
+      {settings.semester_end && (
+        <p className="text-xs text-muted">
+          {settings.semester_name} ends {fmtDueDate(settings.semester_end)}.
+        </p>
+      )}
     </>
+  );
+}
+
+function Alerts({ alerts }: { alerts: Alert[] }) {
+  const warnings = alerts.filter((a) => a.level === "warning");
+  const notices = alerts.filter((a) => a.level === "notice");
+  return (
+    <section aria-label="Things that need your attention" className="flex flex-col gap-2">
+      {[...warnings, ...notices].map((a, i) => (
+        <Link
+          key={i}
+          href={a.href}
+          className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
+            a.level === "warning" ? "border-rose/30 bg-rose-soft text-rose-ink" : "border-gold/40 bg-gold-soft text-gold-ink"
+          }`}
+        >
+          <span aria-hidden="true" className="mt-px font-extrabold">
+            {a.level === "warning" ? "!" : "i"}
+          </span>
+          <span className="flex-1 font-semibold">{a.text}</span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      ))}
+    </section>
   );
 }

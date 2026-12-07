@@ -65,6 +65,11 @@ export function isPast(iso: string): boolean {
   return new Date(iso).getTime() < Date.now();
 }
 
+/** True if the instant was within the last `days` days. */
+export function isWithinDays(iso: string, days: number): boolean {
+  return Date.now() - new Date(iso).getTime() < days * 86_400_000;
+}
+
 export function fmtMoney(cents: number): string {
   return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 }

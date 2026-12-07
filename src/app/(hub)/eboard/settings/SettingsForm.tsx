@@ -1,0 +1,79 @@
+"use client";
+
+import { useActionState } from "react";
+import type { Settings } from "@/lib/data";
+import { saveSettings, type SettingsState } from "./actions";
+
+export function SettingsForm({ settings: s }: { settings: Settings }) {
+  const [state, action, pending] = useActionState<SettingsState, FormData>(saveSettings, {});
+
+  return (
+    <form action={action} className="flex flex-col gap-6">
+      <section className="card flex flex-col gap-3">
+        <h2 className="section-title">Semester</h2>
+        <p className="text-sm text-muted">
+          Attendance rates and volunteer hours count from the start date. Update these at the start of every semester.
+        </p>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Name
+          <input name="semester_name" className="field" defaultValue={s.semester_name} placeholder="Spring 2027" />
+        </label>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            Starts
+            <input name="semester_start" type="date" className="field" defaultValue={s.semester_start ?? ""} />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            Ends
+            <input name="semester_end" type="date" className="field" defaultValue={s.semester_end ?? ""} />
+          </label>
+        </div>
+      </section>
+
+      <section className="card flex flex-col gap-3">
+        <h2 className="section-title">Requirements</h2>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            Minimum attendance (%)
+            <input name="attendance_min_pct" type="number" min={0} max={100} required className="field" defaultValue={s.attendance_min_pct} />
+            <span className="font-normal text-muted">Counts only events marked &ldquo;attendance required&rdquo;.</span>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            Volunteer hours per semester
+            <input name="service_hours_required" type="number" min={0} max={500} step={0.5} required className="field" defaultValue={s.service_hours_required} />
+            <span className="font-normal text-muted">Set to 0 to turn off hour reminders.</span>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            Hours due by
+            <input name="service_hours_due" type="date" className="field" defaultValue={s.service_hours_due ?? ""} />
+            <span className="font-normal text-muted">Leave empty to use the semester end date.</span>
+          </label>
+        </div>
+        <label className="flex items-center gap-2.5 text-sm">
+          <input name="hours_need_approval" type="checkbox" className="size-[18px]" defaultChecked={s.hours_need_approval} />
+          Volunteer hours need E-board approval before they count
+        </label>
+      </section>
+
+      <section className="card flex flex-col gap-3">
+        <h2 className="section-title">Dues</h2>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Chapter Venmo username
+          <div className="flex items-center gap-2">
+            <span className="text-lg font-bold text-muted">@</span>
+            <input name="venmo_handle" required className="field flex-1" defaultValue={s.venmo_handle} />
+          </div>
+          <span className="font-normal text-muted">Shown on every brother&apos;s Dues page and in overdue reminders.</span>
+        </label>
+      </section>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button disabled={pending} className="btn-primary">
+          {pending ? "Saving…" : "Save settings"}
+        </button>
+        {state.saved && !pending && <p className="text-sm font-semibold text-navy" role="status">Saved.</p>}
+        {state.error && <p role="alert" className="text-sm font-semibold text-rose-ink">{state.error}</p>}
+      </div>
+    </form>
+  );
+}
