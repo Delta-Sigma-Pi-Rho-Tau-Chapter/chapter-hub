@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { requireAccess, requireViewer } from "@/lib/session";
 import { db, check } from "@/lib/db";
 import { getReimbursement, isUuid, type ReimbursementStatus } from "@/lib/data";
-import { dayKey } from "@/lib/time";
+import { dayKey, fmtMoney } from "@/lib/time";
+import { emailDecision } from "@/lib/notify";
 
 export type ReimbursementState = { error?: string; ok?: string };
 
@@ -70,7 +71,7 @@ export async function reviewReimbursement(form: FormData): Promise<void> {
   const status = text(form, "status") as ReimbursementStatus;
   if (!isUuid(id) || !["pending", "approved", "paid", "denied"].includes(status)) return;
   const note = text(form, "note").slice(0, 300);
-  check(
+  const item = check(
     await db()
       .from("reimbursements")
       .update({
@@ -78,7 +79,25 @@ export async function reviewReimbursement(form: FormData): Promise<void> {
         reviewed_at: status === "pending" ? null : new Date().toISOString(),
         ...(form.has("note") ? { review_note: note || null } : {}),
       })
-      .eq("id", id),
-  );
+      .eq("id", id)
+      .select("member_id, amount_cents, description, review_note")
+      .maybeSingle(),
+  ) as { member_id: string; amount_cents: number; description: string; review_note: string | null } | null;
   refresh();
+  if (item && status !== "pending") {
+    const money = fmtMoney(item.amount_cents);
+    const what = `${money} for ${item.description}`;
+    const lines = {
+      approved: { subject: `Reimbursement approved: ${money}`, heading: "Approved, payment coming", body: `The VP of Finance approved ${what}. You'll get paid back soon, usually on Venmo.` },
+      paid: { subject: `You've been paid back ${money}`, heading: "You've been paid back", body: `The VP of Finance marked ${what} as paid. Check your Venmo.` },
+      denied: { subject: `Reimbursement not approved: ${money}`, heading: "Your reimbursement wasn't approved", body: `The VP of Finance didn't approve ${what}. Questions? Reach out to them directly.` },
+    }[status];
+    await emailDecision(item.member_id, `reimbursement:${id}:${status}`, {
+      subject: lines.subject,
+      heading: lines.heading,
+      paragraphs: [lines.body, ...(item.review_note ? [`Note from the VP of Finance: ${item.review_note}`] : [])],
+      path: "/reimbursements",
+      label: "See your requests",
+    });
+  }
 }

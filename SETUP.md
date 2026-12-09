@@ -95,6 +95,22 @@ enter the E-board password, and add a few brothers on the **Roster** page.
 
 ---
 
+## 7. Turn on email (optional)
+
+The hub can email brothers: reminders (dues due in 3 days, required events and action items the day before), decisions on their excuses, hours and reimbursements, a Monday summary, and announcements when the poster ticks "Also email it". Emails only go to the address on each brother's profile, and every email has a link to turn any kind off.
+
+1. Sign in to the chapter Gmail. Google Account → Security → turn on **2-Step Verification**.
+2. Google Account → Security → **App passwords**. Make one called "Chapter Hub" and copy the 16 letters. (This is not the Gmail password, and it only works for sending mail. To cut it off, delete it there.)
+3. Run `npm run make-secret` and copy the result.
+4. Vercel → the project → Settings → Environment Variables, add:
+   - `GMAIL_USER`: the chapter Gmail address
+   - `GMAIL_APP_PASSWORD`: the 16 letters (spaces don't matter)
+   - `CRON_SECRET`: the text from step 3
+5. Deployments → the latest one → ⋯ → Redeploy.
+6. In the hub: E-board → Chapter settings → **Send me a test email**.
+
+Vercel runs the reminders every day at 8 or 9 AM New Jersey time (`vercel.json`). Gmail lets one account send about 500 emails a day, plenty for the chapter. When a new person takes over the chapter Gmail, make a new app password and replace `GMAIL_APP_PASSWORD` in Vercel.
+
 ## Everyday tasks
 
 **Change a password (every semester, and when officers turn over)**

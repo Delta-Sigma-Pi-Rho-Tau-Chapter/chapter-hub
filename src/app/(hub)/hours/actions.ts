@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAccess, requireViewer } from "@/lib/session";
 import { db, check } from "@/lib/db";
 import { getSettings, isUuid, type HoursStatus } from "@/lib/data";
+import { emailDecision } from "@/lib/notify";
 import { dayKey } from "@/lib/time";
 
 export type HoursFormState = { error?: string; ok?: string };
@@ -71,11 +72,28 @@ export async function reviewHours(form: FormData): Promise<void> {
   const id = text(form, "id");
   const status = text(form, "status") as HoursStatus;
   if (!isUuid(id) || !["pending", "approved", "rejected"].includes(status)) return;
-  check(
+  const entry = check(
     await db()
       .from("volunteer_hours")
       .update({ status, reviewed_at: status === "pending" ? null : new Date().toISOString() })
-      .eq("id", id),
-  );
+      .eq("id", id)
+      .select("member_id, hours, organization")
+      .maybeSingle(),
+  ) as { member_id: string; hours: number; organization: string } | null;
   refresh();
+  if (entry && status !== "pending") {
+    const n = Number(entry.hours);
+    const what = `${n} ${n === 1 ? "hour" : "hours"} with ${entry.organization}`;
+    await emailDecision(entry.member_id, `hours:${id}:${status}`, {
+      subject: status === "approved" ? `Volunteer hours approved: ${what}` : `Volunteer hours not approved: ${what}`,
+      heading: status === "approved" ? "Your hours count" : "Your hours weren't approved",
+      paragraphs: [
+        status === "approved"
+          ? `The VP of Community Service approved ${what}. They now count toward your requirement.`
+          : `The VP of Community Service didn't approve ${what}. Questions? Reach out to them directly.`,
+      ],
+      path: "/hours",
+      label: "See your hours",
+    });
+  }
 }

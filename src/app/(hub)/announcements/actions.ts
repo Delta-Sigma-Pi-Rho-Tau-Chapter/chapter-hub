@@ -5,8 +5,9 @@ import { revalidatePath } from "next/cache";
 import { requireEboard } from "@/lib/session";
 import { db, check } from "@/lib/db";
 import { isUuid } from "@/lib/data";
+import { emailAnnouncement } from "@/lib/notify";
 
-export type PostState = { error?: string; ok?: boolean };
+export type PostState = { error?: string; ok?: boolean; emailed?: number };
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
@@ -29,15 +30,17 @@ export async function saveAnnouncement(_prev: PostState, form: FormData): Promis
 
   const row = { title, body, kind, pinned: form.get("pinned") === "on" };
   const r = id
-    ? await db().from("announcements").update(row).eq("id", id)
-    : await db().from("announcements").insert({ ...row, author_id: member.id });
+    ? await db().from("announcements").update(row).eq("id", id).select("id").single()
+    : await db().from("announcements").insert({ ...row, author_id: member.id }).select("id").single();
   if (r.error) {
     console.error("Saving announcement failed:", r.error.message);
     return { error: "It couldn't be posted. Try again, or tell whoever runs the site." };
   }
   refresh();
   if (id) redirect("/announcements"); // close the edit form
-  return { ok: true };
+  // New posts only: email it out if the officer ticked the box.
+  const emailed = form.get("email") === "on" ? await emailAnnouncement({ id: r.data.id, title, body, kind }) : undefined;
+  return { ok: true, emailed };
 }
 
 export async function setPinned(form: FormData): Promise<void> {

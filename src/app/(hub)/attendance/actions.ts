@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireAccess, requireViewer } from "@/lib/session";
 import { db, check } from "@/lib/db";
 import { getEvent, isUuid, type ExcuseStatus } from "@/lib/data";
+import { emailDecision } from "@/lib/notify";
+import { fmtWhen } from "@/lib/time";
 
 export type ExcuseFormState = { error?: string; ok?: string };
 
@@ -90,4 +92,20 @@ export async function reviewExcuse(form: FormData): Promise<void> {
     check(await att.delete().eq("event_id", req.event_id).eq("member_id", req.member_id).eq("status", "excused"));
   }
   refresh(req.event_id);
+  if (status !== "pending") {
+    const event = await getEvent(req.event_id);
+    const name = event?.title ?? "the event";
+    const what = event ? `${event.title} (${fmtWhen(event.starts_at)})` : "the event";
+    await emailDecision(req.member_id, `excuse:${id}:${status}`, {
+      subject: status === "approved" ? `You're excused from ${name}` : `Excuse not approved: ${name}`,
+      heading: status === "approved" ? "You're excused" : "Your excuse wasn't approved",
+      paragraphs: [
+        status === "approved"
+          ? `The VP of Chapter Operations excused you from ${what}. It won't count against your attendance.`
+          : `The VP of Chapter Operations didn't approve your request to miss ${what}, so attendance still counts. Questions? Reach out to them directly.`,
+      ],
+      path: "/attendance",
+      label: "See your attendance",
+    });
+  }
 }

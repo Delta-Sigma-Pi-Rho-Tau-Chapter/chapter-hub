@@ -601,3 +601,17 @@ export async function getObjective(id: string): Promise<Objective | null> {
   if (!isUuid(id)) return null;
   return check(await db().from("objectives").select(OBJ_COLS).eq("id", id).maybeSingle()) as Objective | null;
 }
+
+// ---------- Email settings ----------
+
+export type EmailPrefs = { email_announcements: boolean; email_reminders: boolean; email_decisions: boolean; email_digest: boolean };
+
+export async function getEmailPrefs(memberId: string): Promise<EmailPrefs | null> {
+  if (!isUuid(memberId)) return null;
+  const r = await db()
+    .from("members")
+    .select("email_announcements, email_reminders, email_decisions, email_digest")
+    .eq("id", memberId)
+    .maybeSingle();
+  return check(r) as EmailPrefs | null;
+}

@@ -9,6 +9,7 @@ import { listAnnouncements, type Announcement } from "@/lib/data";
 import { fmtDate } from "@/lib/time";
 import { deleteAnnouncement, setPinned } from "./actions";
 import { PostForm } from "./PostForm";
+import { emailEnabled } from "@/lib/email";
 
 export const metadata: Metadata = { title: "Announcements" };
 
@@ -42,7 +43,7 @@ async function Announcements({ searchParams }: Props) {
       {eboard && (
         <section id="post" className={`card ${editing ? "border-2 border-gold" : ""}`}>
           <h2 className="section-title mb-3">{editing ? "Edit post" : "New post"}</h2>
-          <PostForm post={editing} />
+          <PostForm post={editing} canEmail={emailEnabled()} />
         </section>
       )}
 

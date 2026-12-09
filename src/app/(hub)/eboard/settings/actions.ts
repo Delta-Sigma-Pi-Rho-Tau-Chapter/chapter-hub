@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireEboard } from "@/lib/session";
 import { db } from "@/lib/db";
 import { normalizeCalendarUrl } from "@/lib/gcal";
+import { emailTest } from "@/lib/notify";
 
 export type SettingsState = { error?: string; saved?: boolean };
 
@@ -51,4 +52,12 @@ export async function saveSettings(_prev: SettingsState, form: FormData): Promis
   }
   revalidatePath("/", "layout");
   return { saved: true };
+}
+
+export type TestEmailState = { ok?: boolean; message?: string };
+
+/** Sends a test email to the signed-in officer. */
+export async function sendTestEmail(): Promise<TestEmailState> {
+  const { member } = await requireEboard();
+  return emailTest(member.id);
 }
