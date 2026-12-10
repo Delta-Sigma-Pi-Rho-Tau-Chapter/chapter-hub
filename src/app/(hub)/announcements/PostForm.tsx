@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
 import type { AnnouncementKind } from "@/lib/data";
 import { saveAnnouncement, type PostState } from "./actions";
@@ -18,7 +18,17 @@ export function PostForm({ post, canEmail, audiences }: { post?: Editable; canEm
   }, [state]);
 
   return (
-    <form key={post?.id ?? "new"} ref={form} action={action} className="flex flex-col gap-3">
+    <form
+      key={post?.id ?? "new"}
+      ref={form}
+      onSubmit={(e) => {
+        // Submit by hand so a mistake (like no names ticked) does not wipe what was typed.
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="flex flex-col gap-3"
+    >
       {post && <input type="hidden" name="id" value={post.id} />}
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <label className="flex flex-col gap-1.5 text-sm font-semibold">

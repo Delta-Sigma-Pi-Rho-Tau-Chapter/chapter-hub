@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import Link from "next/link";
 import { MemberPicker, type PickerMember } from "@/components/MemberPicker";
 import { saveGroup, type GroupState } from "./actions";
@@ -12,7 +12,16 @@ export function GroupForm({ members, group }: { members: PickerMember[]; group?:
   // A fresh form (empty picker) after each new group is saved.
   const formKey = group?.id ?? `new-${state.ok ?? ""}`;
   return (
-    <form key={formKey} action={action} className="flex flex-col gap-3">
+    <form
+      key={formKey}
+      onSubmit={(e) => {
+        // Submit by hand so a mistake (like no names ticked) does not wipe what was typed.
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="flex flex-col gap-3"
+    >
       {group && <input type="hidden" name="id" value={group.id} />}
       <label className="flex flex-col gap-1.5 text-sm font-semibold">
         Group name

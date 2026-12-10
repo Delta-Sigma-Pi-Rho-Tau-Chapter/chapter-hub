@@ -27,6 +27,10 @@ export function MemberPicker({ members, name, initial = [] }: { members: PickerM
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          // Enter would submit the whole form; here it only searches.
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.preventDefault();
+          }}
           placeholder="Search names"
           aria-label="Search names"
           className="field min-w-0 flex-[1_1_200px]"
