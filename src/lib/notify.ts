@@ -18,15 +18,21 @@ function addDays(day: string, n: number): string {
 
 // ---------- Announcements ----------
 
-export async function emailAnnouncement(post: { id: string; title: string; body: string; kind: string }): Promise<number> {
-  const members = await listMembers();
+/** Emails a new post to the brothers it's for (everyone, or the group it was posted to). */
+export async function emailAnnouncement(
+  post: { id: string; title: string; body: string; kind: string; audience: string | null },
+  members: Member[],
+): Promise<number> {
   const n = await queueEmails(
     "announcements",
     members.map(asRecipient),
     () => ({
       subject: post.kind === "newsletter" ? `Rho Tau newsletter: ${post.title}` : `Rho Tau: ${post.title}`,
       heading: post.title,
-      paragraphs: post.body.split(/\n\s*\n/).slice(0, 40),
+      paragraphs: [
+        ...(post.audience ? [`Sent to: ${post.audience}`] : []),
+        ...post.body.split(/\n\s*\n/).slice(0, 40),
+      ],
       button: { label: "Open the hub", path: "/announcements" },
     }),
     (r) => `announcement:${post.id}:${r.id}`,

@@ -27,12 +27,12 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  const { member, can, eboard } = await requireViewer();
+  const { member, can, eboard, officer } = await requireViewer();
   const settings = await getSettings();
   const [standing, upcoming, posts, polls, birthdays, excusesWaiting, hoursWaiting, mine, claims, reimb, todos] = await Promise.all([
     memberStanding(member.id, settings),
     upcomingItems(6, settings),
-    listAnnouncements(3),
+    listAnnouncements(3, { memberId: member.id, officer: officer || eboard }),
     unvotedPolls(member.id),
     upcomingBirthdays(dayKey(new Date()), 7),
     can.excuses ? countPending("excuse_requests") : 0,

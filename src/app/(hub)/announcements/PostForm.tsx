@@ -4,11 +4,12 @@ import { useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
 import type { AnnouncementKind } from "@/lib/data";
 import { saveAnnouncement, type PostState } from "./actions";
+import { AudiencePicker, type AudienceOptions } from "./AudiencePicker";
 
 type Editable = { id: string; title: string; body: string; kind: AnnouncementKind; pinned: boolean };
 
 /** Write a new post, or edit `post` when given. */
-export function PostForm({ post, canEmail }: { post?: Editable; canEmail?: boolean }) {
+export function PostForm({ post, canEmail, audiences }: { post?: Editable; canEmail?: boolean; audiences: AudienceOptions }) {
   const [state, action, pending] = useActionState<PostState, FormData>(saveAnnouncement, {});
   const form = useRef<HTMLFormElement>(null);
 
@@ -47,16 +48,18 @@ export function PostForm({ post, canEmail }: { post?: Editable; canEmail?: boole
         <input name="pinned" type="checkbox" className="size-[18px]" defaultChecked={post?.pinned} />
         Pin to the top (and to everyone&apos;s dashboard)
       </label>
+      {!post && <AudiencePicker key={state.postedAt ?? 0} options={audiences} />}
       {canEmail && !post && (
         <label className="flex items-center gap-2.5 text-sm">
           <input name="email" type="checkbox" className="size-[18px]" />
-          Also email it to brothers (anyone who turned announcement emails off won&apos;t get it)
+          Also email it to them (anyone who turned announcement emails off won&apos;t get it)
         </label>
       )}
       {state.error && <p role="alert" className="text-sm font-semibold text-rose-ink">{state.error}</p>}
       {state.ok && !pending && (
         <p role="status" className="text-sm font-semibold text-navy">
-          {state.emailed === undefined ? "Posted." : `Posted and emailed to ${state.emailed} ${state.emailed === 1 ? "brother" : "brothers"}.`}
+          {state.audience ? `Posted for ${state.audience}` : "Posted"}
+          {state.emailed === undefined ? "." : ` and emailed to ${state.emailed} ${state.emailed === 1 ? "brother" : "brothers"}.`}
         </p>
       )}
       <div className="flex gap-2">

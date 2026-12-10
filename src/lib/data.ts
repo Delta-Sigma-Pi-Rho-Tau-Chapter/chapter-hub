@@ -270,17 +270,30 @@ export type Announcement = {
   kind: AnnouncementKind;
   pinned: boolean;
   created_at: string;
+  /** Who it was for, e.g. "E-board" or "Class of 2027". Null: the whole chapter. */
+  audience_label: string | null;
   author: { name: string; position: string | null } | null;
 };
 
-export async function listAnnouncements(limit: number): Promise<Announcement[]> {
-  const r = await db()
+/**
+ * Newest posts (pinned first) that this viewer may see: everything for officers; for everyone
+ * else, posts for the whole chapter plus posts sent to a group they were in.
+ */
+export async function listAnnouncements(limit: number, viewer: { memberId: string; officer: boolean }): Promise<Announcement[]> {
+  let q = db()
     .from("announcements")
-    .select("id, title, body, kind, pinned, created_at, author:members(name, position)")
+    .select("id, title, body, kind, pinned, created_at, audience_label, author:members!author_id(name, position)")
     .order("pinned", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(limit);
-  return check(r) as unknown as Announcement[];
+  if (!viewer.officer) {
+    const mine = check(
+      await db().from("announcement_audience").select("announcement_id").eq("member_id", viewer.memberId),
+    ) as { announcement_id: string }[];
+    const ids = mine.map((m) => m.announcement_id).filter(isUuid);
+    q = q.or(ids.length ? `audience_label.is.null,id.in.(${ids.join(",")})` : "audience_label.is.null");
+  }
+  return check(await q) as unknown as Announcement[];
 }
 
 export function isUuid(id: string): boolean {
@@ -614,4 +627,22 @@ export async function getEmailPrefs(memberId: string): Promise<EmailPrefs | null
     .eq("id", memberId)
     .maybeSingle();
   return check(r) as EmailPrefs | null;
+}
+
+// ---------- Groups ----------
+
+export type MemberGroup = { id: string; name: string; member_ids: string[] };
+
+export async function listGroups(): Promise<MemberGroup[]> {
+  const r = await db().from("member_groups").select("id, name, members:member_group_members(member_id)").order("name");
+  return (check(r) as unknown as { id: string; name: string; members: { member_id: string }[] }[]).map((g) => ({
+    id: g.id,
+    name: g.name,
+    member_ids: g.members.map((m) => m.member_id),
+  }));
+}
+
+/** Graduation years of active brothers, soonest first, for "Class of 2027" choices. */
+export function graduationYears(members: Pick<Member, "graduation">[]): number[] {
+  return [...new Set(members.map((m) => (m.graduation ? Number(m.graduation.slice(0, 4)) : 0)).filter(Boolean))].sort();
 }

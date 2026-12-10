@@ -5,7 +5,8 @@ import { Loading, PageHeader, Tag } from "@/components/ui";
 import { PostBody } from "@/components/PostBody";
 import { SubmitButton } from "@/components/SubmitButton";
 import { requireViewer } from "@/lib/session";
-import { listAnnouncements, type Announcement } from "@/lib/data";
+import { graduationYears, listAnnouncements, listGroups, listMembers, type Announcement } from "@/lib/data";
+import type { AudienceOptions } from "./AudiencePicker";
 import { fmtDate } from "@/lib/time";
 import { deleteAnnouncement, setPinned } from "./actions";
 import { PostForm } from "./PostForm";
@@ -30,9 +31,12 @@ const FILTERS = [
 ] as const;
 
 async function Announcements({ searchParams }: Props) {
-  const { eboard } = await requireViewer();
+  const { eboard, officer, member } = await requireViewer();
   const { type, edit } = await searchParams;
-  const all = await listAnnouncements(100);
+  const [all, audiences] = await Promise.all([
+    listAnnouncements(100, { memberId: member.id, officer: officer || eboard }),
+    eboard ? audienceOptions() : null,
+  ]);
   const posts = type === "announcement" || type === "newsletter" ? all.filter((p) => p.kind === type) : all;
   const editing = eboard && edit ? all.find((p) => p.id === edit) : undefined;
 
@@ -43,7 +47,7 @@ async function Announcements({ searchParams }: Props) {
       {eboard && (
         <section id="post" className={`card ${editing ? "border-2 border-gold" : ""}`}>
           <h2 className="section-title mb-3">{editing ? "Edit post" : "New post"}</h2>
-          <PostForm post={editing} canEmail={emailEnabled()} />
+          <PostForm post={editing} canEmail={emailEnabled()} audiences={audiences!} />
         </section>
       )}
 
@@ -75,6 +79,21 @@ async function Announcements({ searchParams }: Props) {
   );
 }
 
+async function audienceOptions(): Promise<AudienceOptions> {
+  const [members, groups] = await Promise.all([listMembers(), listGroups()]);
+  const active = new Set(members.map((m) => m.id));
+  return {
+    everyone: members.length,
+    eboard: members.filter((m) => m.is_eboard).length,
+    classes: graduationYears(members).map((year) => ({
+      year,
+      count: members.filter((m) => m.graduation?.startsWith(String(year))).length,
+    })),
+    groups: groups.map((g) => ({ id: g.id, name: g.name, count: g.member_ids.filter((id) => active.has(id)).length })),
+    members: members.map((m) => ({ id: m.id, name: m.name, detail: m.position ?? undefined })),
+  };
+}
+
 function KindBadge({ kind }: { kind: Announcement["kind"] }) {
   return kind === "newsletter" ? <Tag tone="gold">Newsletter</Tag> : <Tag tone="purple">Announcement</Tag>;
 }
@@ -92,6 +111,7 @@ function Post({ post: p, eboard }: { post: Announcement; eboard: boolean }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {p.audience_label && <Tag tone="gray">For {p.audience_label}</Tag>}
           {p.pinned && <Tag tone="blue">Pinned</Tag>}
           <KindBadge kind={p.kind} />
         </div>
