@@ -26,7 +26,7 @@ async function Groups({ searchParams }: Props) {
   const [groups, members] = await Promise.all([listGroups(), listMembers()]);
   const byId = new Map(members.map((m) => [m.id, m]));
   const editing = edit ? groups.find((g) => g.id === edit) : undefined;
-  const pickable = members.map((m) => ({ id: m.id, name: m.name, detail: m.position ?? undefined }));
+  const pickable = members.map((m) => ({ id: m.id, name: m.name, detail: [m.pledge_class, m.position].filter(Boolean).join(" · ") || undefined }));
 
   return (
     <>

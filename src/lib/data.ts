@@ -12,6 +12,7 @@ export type Member = {
   birthday: string | null; // yyyy-mm-dd
   graduation: string | null; // yyyy-mm-01, the month they expect to graduate
   profile_completed_at: string | null;
+  pledge_class: string | null; // e.g. "Alpha Eta", from the chapter website (src/lib/pledgeClasses.ts)
 };
 
 export type EventKind = "chapter" | "social" | "service" | "professional" | "deadline" | "rush";
@@ -31,7 +32,7 @@ export type Charge = { id: string; title: string; amount_cents: number; due_date
 
 export type MyCharge = { id: string; paid: boolean; paid_at: string | null; claimed_at: string | null; charge: Charge };
 
-const MEMBER_COLS = "id, name, email, position, is_eboard, active, birthday, graduation, profile_completed_at";
+const MEMBER_COLS = "id, name, email, position, is_eboard, active, birthday, graduation, profile_completed_at, pledge_class";
 const EVENT_COLS = "id, title, kind, starts_at, location, attendance_required";
 
 // ---------- Members ----------

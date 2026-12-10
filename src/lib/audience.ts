@@ -4,7 +4,7 @@ import { isUuid, listGroups, listMembers, type Member } from "./data";
 
 /**
  * Who a post is for, from the "Who is this for?" picker:
- *   all · eboard · class:2027 · group:<id> · people (with the ticked names in "people")
+ *   all · eboard · class:2027 · pledge:Alpha Eta · group:<id> · people (with the ticked names in "people")
  * Returns the label shown on the post (null for the whole chapter) and the active brothers in it.
  */
 export async function resolveAudience(
@@ -19,6 +19,12 @@ export async function resolveAudience(
   if (cls) {
     const members = active.filter((m) => m.graduation?.startsWith(cls[1]));
     return members.length ? { label: `Class of ${cls[1]}`, members } : { error: `No brothers are in the Class of ${cls[1]}.` };
+  }
+
+  if (value.startsWith("pledge:")) {
+    const name = value.slice(7);
+    const members = active.filter((m) => m.pledge_class === name);
+    return members.length ? { label: `${name} class`, members } : { error: `No active brothers are in the ${name} class.` };
   }
 
   if (value.startsWith("group:")) {

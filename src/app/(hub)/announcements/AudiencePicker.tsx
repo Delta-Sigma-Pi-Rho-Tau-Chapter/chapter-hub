@@ -8,6 +8,7 @@ export type AudienceOptions = {
   everyone: number;
   eboard: number;
   classes: { year: number; count: number }[];
+  pledgeClasses: { name: string; count: number }[];
   groups: { id: string; name: string; count: number }[];
   members: PickerMember[];
 };
@@ -24,6 +25,15 @@ export function AudiencePicker({ options }: { options: AudienceOptions }) {
         <select name="audience" value={value} onChange={(e) => setValue(e.target.value)} className="field">
           <option value="all">Everyone ({n(options.everyone)})</option>
           <option value="eboard">E-board ({n(options.eboard)})</option>
+          {options.pledgeClasses.length > 0 && (
+            <optgroup label="Pledge class">
+              {options.pledgeClasses.map((c) => (
+                <option key={c.name} value={`pledge:${c.name}`}>
+                  {c.name} ({n(c.count)})
+                </option>
+              ))}
+            </optgroup>
+          )}
           {options.classes.length > 0 && (
             <optgroup label="Graduating class">
               {options.classes.map((c) => (

@@ -7,6 +7,7 @@ import { db, check } from "@/lib/db";
 import { isUuid, listMembers, type AttendanceStatus, type EventKind } from "@/lib/data";
 import { dayKey, njLocalToIso } from "@/lib/time";
 import type { FormState } from "../../login/actions";
+import { cleanClassName, syncPledgeClasses } from "@/lib/pledgeClasses";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
@@ -34,6 +35,7 @@ export async function saveMember(_prev: RosterState, form: FormData): Promise<Ro
     name,
     email: text(form, "email").toLowerCase() || null,
     position: text(form, "position").replace(/\s+/g, " ") || null,
+    pledge_class: cleanClassName(text(form, "pledge_class")),
     // You can't take yourself off E-board by accident.
     is_eboard: id === viewer.id ? true : form.get("is_eboard") === "on",
   };
@@ -61,7 +63,8 @@ export async function addMembers(_prev: RosterState, form: FormData): Promise<Ro
   if (lines.length === 0) return { error: "Paste at least one name." };
   if (lines.length > 150) return { error: "That's more than 150 lines. Add them in smaller batches." };
   const existing = new Set((await listMembers({ includeInactive: true })).map((m) => m.name.toLowerCase()));
-  const rows: { name: string; position: string | null }[] = [];
+  const pledge_class = cleanClassName(text(form, "pledge_class"));
+  const rows: { name: string; position: string | null; pledge_class: string | null }[] = [];
   const skipped: string[] = [];
   for (const line of lines) {
     const [rawName, ...rest] = line.split(/\t|,/);
@@ -73,7 +76,7 @@ export async function addMembers(_prev: RosterState, form: FormData): Promise<Ro
       continue;
     }
     existing.add(name.toLowerCase());
-    rows.push({ name, position });
+    rows.push({ name, position, pledge_class });
   }
   if (rows.length > 0) {
     const r = await db().from("members").insert(rows);
@@ -88,6 +91,14 @@ export async function addMembers(_prev: RosterState, form: FormData): Promise<Ro
       `Added ${rows.length} ${rows.length === 1 ? "brother" : "brothers"}.` +
       (skipped.length ? ` Skipped ${skipped.length} already on the roster: ${skipped.join(", ")}.` : ""),
   };
+}
+
+/** Reads pledge classes from the chapter website now (it also happens every morning). */
+export async function syncClasses(): Promise<void> {
+  await requireAccess("roster");
+  await syncPledgeClasses();
+  revalidatePath("/eboard/roster");
+  revalidatePath("/", "layout");
 }
 
 export async function setMemberActive(form: FormData): Promise<void> {

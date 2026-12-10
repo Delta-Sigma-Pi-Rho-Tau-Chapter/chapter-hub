@@ -4,10 +4,26 @@ import { useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { addMembers, saveMember, type RosterState } from "../actions";
 
-type Editable = { id: string; name: string; email: string | null; position: string | null; is_eboard: boolean };
+type Editable = { id: string; name: string; email: string | null; position: string | null; is_eboard: boolean; pledge_class: string | null };
+
+/** Pledge class box with the classes already in use as suggestions. */
+function ClassField({ classes, value, hint }: { classes: string[]; value?: string | null; hint: string }) {
+  return (
+    <label className="flex flex-col gap-1.5 text-sm font-semibold">
+      Pledge class
+      <input name="pledge_class" list="pledge-classes" className="field" defaultValue={value ?? ""} placeholder="Alpha Theta" />
+      <datalist id="pledge-classes">
+        {classes.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
+      <span className="font-normal text-muted">{hint}</span>
+    </label>
+  );
+}
 
 /** Add one brother, or edit `member` when given. */
-export function MemberForm({ member, isSelf }: { member?: Editable; isSelf?: boolean }) {
+export function MemberForm({ member, isSelf, classes }: { member?: Editable; isSelf?: boolean; classes: string[] }) {
   const [state, action, pending] = useActionState<RosterState, FormData>(saveMember, {});
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -32,6 +48,11 @@ export function MemberForm({ member, isSelf }: { member?: Editable; isSelf?: boo
           Spell officer titles exactly (like &ldquo;VP of Finance&rdquo;): they decide who can use dues, hours and attendance.
         </span>
       </label>
+      <ClassField
+        classes={classes}
+        value={member?.pledge_class}
+        hint="Filled in from rutgersdsp.org/brothers. Set it here for brothers not on the website yet."
+      />
       <label className="flex items-center gap-2.5 text-sm">
         <input name="is_eboard" type="checkbox" className="size-[18px]" defaultChecked={member?.is_eboard} disabled={isSelf} />
         On the E-board{isSelf && " (you can't remove yourself)"}
@@ -53,7 +74,7 @@ export function MemberForm({ member, isSelf }: { member?: Editable; isSelf?: boo
 }
 
 /** Paste a pledge class: one name per line, optionally "Name, Position". */
-export function BulkAddForm() {
+export function BulkAddForm({ classes }: { classes: string[] }) {
   const [state, action, pending] = useActionState<RosterState, FormData>(addMembers, {});
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -70,6 +91,7 @@ export function BulkAddForm() {
           are skipped.
         </span>
       </label>
+      <ClassField classes={classes} hint="Optional. Everyone above gets this class." />
       {state.error && <p role="alert" className="text-sm font-semibold text-rose-ink">{state.error}</p>}
       {state.ok && !pending && <p role="status" className="text-sm font-semibold text-navy">{state.ok}</p>}
       <button disabled={pending} className="btn-primary">

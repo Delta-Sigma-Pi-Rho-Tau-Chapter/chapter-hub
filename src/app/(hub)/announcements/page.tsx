@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { requireViewer } from "@/lib/session";
 import { graduationYears, listAnnouncements, listGroups, listMembers, type Announcement } from "@/lib/data";
 import type { AudienceOptions } from "./AudiencePicker";
+import { classNames } from "@/lib/pledgeClasses";
 import { fmtDate } from "@/lib/time";
 import { deleteAnnouncement, setPinned } from "./actions";
 import { PostForm } from "./PostForm";
@@ -89,8 +90,9 @@ async function audienceOptions(): Promise<AudienceOptions> {
       year,
       count: members.filter((m) => m.graduation?.startsWith(String(year))).length,
     })),
+    pledgeClasses: classNames(members).map((name) => ({ name, count: members.filter((m) => m.pledge_class === name).length })),
     groups: groups.map((g) => ({ id: g.id, name: g.name, count: g.member_ids.filter((id) => active.has(id)).length })),
-    members: members.map((m) => ({ id: m.id, name: m.name, detail: m.position ?? undefined })),
+    members: members.map((m) => ({ id: m.id, name: m.name, detail: [m.pledge_class, m.position].filter(Boolean).join(" · ") || undefined })),
   };
 }
 

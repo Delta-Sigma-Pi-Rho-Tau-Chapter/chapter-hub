@@ -30,6 +30,7 @@ async function Profile() {
     <>
       <PageHeader eyebrow="Profile" title={member.name}>
         {member.position ? <Tag tone="purple">{member.position}</Tag> : <Tag tone="gray">Brother</Tag>}
+        {member.pledge_class && <Tag tone="gold">{member.pledge_class} class</Tag>}
       </PageHeader>
       <section className="card w-full max-w-lg">
         <ProfileForm initial={member} thisYear={Number(dayKey(new Date()).slice(0, 4))} />

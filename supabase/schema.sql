@@ -297,3 +297,11 @@ alter table member_groups         enable row level security;
 alter table member_group_members  enable row level security;
 alter table announcement_audience enable row level security;
 grant select, insert, update, delete on member_groups, member_group_members, announcement_audience to service_role;
+
+-- ---------- Pledge classes ----------
+alter table members add column pledge_class text;   -- e.g. "Alpha Eta", "Transfer"
+
+-- When the hub last read the website, and what it found.
+alter table chapter_settings
+  add column class_synced_at  timestamptz,
+  add column class_sync_note  text;

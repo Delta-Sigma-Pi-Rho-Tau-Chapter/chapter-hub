@@ -6,7 +6,9 @@ import { Loading, PageHeader, Tag } from "@/components/ui";
 import { requireAccess } from "@/lib/session";
 import { listMembers, membersWithPin } from "@/lib/data";
 import Link from "next/link";
-import { resetPin, setMemberActive, setMemberEboard } from "../actions";
+import { resetPin, setMemberActive, setMemberEboard, syncClasses } from "../actions";
+import { BROTHERS_PAGE, classNames, lastClassSync } from "@/lib/pledgeClasses";
+import { fmtDate } from "@/lib/time";
 import { BulkAddForm, MemberForm } from "./RosterForms";
 import { RosterSearch } from "./RosterSearch";
 
@@ -25,7 +27,8 @@ export default function RosterPage({ searchParams }: Props) {
 async function Roster({ searchParams }: Props) {
   const { member: viewer } = await requireAccess("roster");
   const { edit } = await searchParams;
-  const [members, pins] = await Promise.all([listMembers({ includeInactive: true }), membersWithPin()]);
+  const [members, pins, sync] = await Promise.all([listMembers({ includeInactive: true }), membersWithPin(), lastClassSync()]);
+  const classes = classNames(members);
   const active = members.filter((m) => m.active);
   const inactive = members.filter((m) => !m.active);
   const editing = edit ? members.find((m) => m.id === edit) : undefined;
@@ -40,8 +43,18 @@ async function Roster({ searchParams }: Props) {
           <section className="card flex flex-col gap-3">
             <h2 className="section-title">{editing ? `Edit ${editing.name}` : "Add a brother"}</h2>
             <MemberForm
-              member={editing && { id: editing.id, name: editing.name, email: editing.email, position: editing.position, is_eboard: editing.is_eboard }}
+              member={
+                editing && {
+                  id: editing.id,
+                  name: editing.name,
+                  email: editing.email,
+                  position: editing.position,
+                  is_eboard: editing.is_eboard,
+                  pledge_class: editing.pledge_class,
+                }
+              }
               isSelf={editing?.id === viewer.id}
+              classes={classes}
             />
             <p className="text-sm text-muted">
               E-board members see the E-board tab. Their PIN unlocks it (they make it once with the E-board password).
@@ -50,9 +63,30 @@ async function Roster({ searchParams }: Props) {
           {!editing && (
             <section className="card flex flex-col gap-3">
               <h2 className="section-title">Add a pledge class</h2>
-              <BulkAddForm />
+              <BulkAddForm classes={classes} />
             </section>
           )}
+          <section className="card flex flex-col gap-2">
+            <h2 className="section-title">Pledge classes</h2>
+            <p className="text-sm text-muted">
+              Read from{" "}
+              <a href={BROTHERS_PAGE} target="_blank" rel="noreferrer" className="font-semibold text-navy hover:underline">
+                rutgersdsp.org/brothers
+              </a>{" "}
+              every morning, so a new class shows up here once it&apos;s on the website.
+            </p>
+            {sync.note && (
+              <p className="text-sm">
+                <span className="font-semibold">
+                  Last read {sync.at ? fmtDate(sync.at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""}:
+                </span>{" "}
+                {sync.note}
+              </p>
+            )}
+            <form action={syncClasses}>
+              <SubmitButton pendingLabel="Reading the website…">Read the website now</SubmitButton>
+            </form>
+          </section>
         </div>
         <section className="card min-w-0 flex-[2_1_440px]">
           <h2 className="section-title mb-2">Active</h2>
@@ -87,7 +121,7 @@ function MemberList({
       {members.map((m) => (
         <li
           key={m.id}
-          data-name={`${m.name} ${m.position ?? ""}`.toLowerCase()}
+          data-name={`${m.name} ${m.position ?? ""} ${m.pledge_class ?? ""}`.toLowerCase()}
           className={`flex flex-wrap items-center gap-3 border-t border-[#efeaf5] py-2.5 ${editing === m.id ? "-mx-2 rounded-lg bg-gold-soft px-2" : ""}`}
         >
           <div className="min-w-0 flex-[1_1_220px]">
@@ -102,6 +136,7 @@ function MemberList({
                 .join(" · ")}
               {!m.profile_completed_at && m.active && " · profile not filled in yet"}</p>
           </div>
+          {m.pledge_class && <Tag tone="gold">{m.pledge_class}</Tag>}
           {m.is_eboard && <Tag tone="purple">E-board</Tag>}
           <Link
             href={`/eboard/roster?edit=${m.id}`}

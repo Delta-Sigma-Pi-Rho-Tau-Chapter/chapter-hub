@@ -19,7 +19,7 @@ export function RosterSearch({ children }: { children: ReactNode }) {
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Find a brother or position"
+        placeholder="Find a brother, position or class"
         aria-label="Find a brother"
         className="field"
       />
