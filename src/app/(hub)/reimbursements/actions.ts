@@ -88,8 +88,8 @@ export async function reviewReimbursement(form: FormData): Promise<void> {
     const money = fmtMoney(item.amount_cents);
     const what = `${money} for ${item.description}`;
     const lines = {
-      approved: { subject: `Reimbursement approved: ${money}`, heading: "Approved, payment coming", body: `The VP of Finance approved ${what}. You'll get paid back soon, usually on Venmo.` },
-      paid: { subject: `You've been paid back ${money}`, heading: "You've been paid back", body: `The VP of Finance marked ${what} as paid. Check your Venmo.` },
+      approved: { subject: `Reimbursement approved: ${money}`, heading: "Approved, payment coming", body: `The VP of Finance approved ${what}. You'll get paid back soon, on Zelle or Venmo.` },
+      paid: { subject: `You've been paid back ${money}`, heading: "You've been paid back", body: `The VP of Finance marked ${what} as paid. Check your Zelle or Venmo.` },
       denied: { subject: `Reimbursement not approved: ${money}`, heading: "Your reimbursement wasn't approved", body: `The VP of Finance didn't approve ${what}. Questions? Reach out to them directly.` },
     }[status];
     await emailDecision(item.member_id, `reimbursement:${id}:${status}`, {

@@ -87,15 +87,31 @@ export function SettingsForm({ settings: s }: { settings: Settings }) {
       </section>
 
       <section className="card flex flex-col gap-3">
-        <h2 className="section-title">Dues</h2>
+        <h2 className="section-title">How brothers pay</h2>
+        <p className="text-sm text-muted">
+          Shown on every brother&apos;s Dues page and in reminders. Zelle comes first and goes straight to the chapter&apos;s bank
+          account; Venmo is shown as a backup. Leave one empty to hide it.
+        </p>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            Zelle email or phone
+            <input name="zelle_to" className="field" defaultValue={s.zelle_to} placeholder="treasurer@example.com" autoComplete="off" />
+            <span className="font-normal text-muted">The one enrolled in Zelle for the chapter&apos;s bank account.</span>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            Name brothers will see
+            <input name="zelle_name" className="field" defaultValue={s.zelle_name} placeholder="Delta Sigma Pi Rho Tau" />
+            <span className="font-normal text-muted">Exactly as Zelle shows it, so brothers can check before sending.</span>
+          </label>
+        </div>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
-          Chapter Venmo username
+          Chapter Venmo username (backup)
           <div className="flex items-center gap-2">
             <span className="text-lg font-bold text-muted">@</span>
-            <input name="venmo_handle" required className="field flex-1" defaultValue={s.venmo_handle} />
+            <input name="venmo_handle" className="field flex-1" defaultValue={s.venmo_handle} />
           </div>
-          <span className="font-normal text-muted">Shown on every brother&apos;s Dues page and in overdue reminders.</span>
         </label>
+        <p className="text-sm text-muted">Never put the account or routing number here. Brothers only need the Zelle email or phone.</p>
       </section>
 
       <div className="flex flex-wrap items-center gap-3">

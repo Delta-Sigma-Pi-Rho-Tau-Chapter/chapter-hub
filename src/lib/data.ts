@@ -177,6 +177,11 @@ export type Settings = {
   service_hours_required: number;
   service_hours_due: string | null;
   hours_need_approval: boolean;
+  /** Email or US phone enrolled in Zelle for the chapter bank account. Empty: Zelle is hidden. */
+  zelle_to: string;
+  /** The name brothers should see in their bank app before sending. */
+  zelle_name: string;
+  /** Empty: Venmo is hidden. */
   venmo_handle: string;
   google_calendar_url: string | null;
 };
@@ -189,21 +194,24 @@ export const DEFAULT_SETTINGS: Settings = {
   service_hours_required: 10,
   service_hours_due: null,
   hours_need_approval: true,
+  zelle_to: "",
+  zelle_name: "",
   venmo_handle: "dsprhotau",
   google_calendar_url: null,
 };
 
+const SETTINGS_COLS =
+  "semester_name, semester_start, semester_end, attendance_min_pct, service_hours_required, service_hours_due, hours_need_approval, venmo_handle, google_calendar_url";
+
 export async function getSettings(): Promise<Settings> {
-  const r = await db()
-    .from("chapter_settings")
-    .select(
-      "semester_name, semester_start, semester_end, attendance_min_pct, service_hours_required, service_hours_due, hours_need_approval, venmo_handle, google_calendar_url",
-    )
-    .eq("id", 1)
-    .maybeSingle();
-  const row = check(r) as Settings | null;
+  const one = (cols: string) => db().from("chapter_settings").select(cols).eq("id", 1).maybeSingle();
+  let r = await one(`${SETTINGS_COLS}, zelle_to, zelle_name`);
+  // Until the Zelle database update has been run, read the older columns so nothing breaks.
+  if (r.error && /zelle/.test(r.error.message)) r = await one(SETTINGS_COLS);
+  const row = check(r) as Partial<Settings> | null;
+  if (!row) return DEFAULT_SETTINGS;
   // numeric columns arrive as strings or numbers depending on the driver
-  return row ? { ...row, service_hours_required: Number(row.service_hours_required) } : DEFAULT_SETTINGS;
+  return { ...DEFAULT_SETTINGS, ...row, service_hours_required: Number(row.service_hours_required) };
 }
 
 /** When "this semester" started, as an ISO instant: the semester start date, or 6 months ago if none is set. */

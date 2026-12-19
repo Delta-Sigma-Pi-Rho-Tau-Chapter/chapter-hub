@@ -1,6 +1,7 @@
 import "server-only";
 import { db, check } from "./db";
 import { getMember, getSettings, listMembers, type Member } from "./data";
+import { payWays } from "./payment";
 import { calendarItemsBetween } from "./calendar";
 import { queueEmails, sendQueuedEmails, sendSoon, type Recipient } from "./email";
 import { dayKey, fmtDate, fmtDueDate, fmtMoney, fmtWhen, njLocalToIso } from "./time";
@@ -78,6 +79,12 @@ export async function runDailyEmails(now = new Date()): Promise<Record<string, n
   const out: Record<string, number> = {};
 
   // Dues due in 3 days
+  const pay = payWays(await getSettings());
+  const howToPay = pay.zelle
+    ? `Pay with Zelle to ${pay.zelle.to} (the Dues page has the amount and note to copy)`
+    : pay.venmo
+      ? "Pay on Venmo from the Dues page (the amount and note fill in for you)"
+      : "Pay the VP of Finance";
   const dueDay = addDays(today, 3);
   const dues = check(
     await db()
@@ -98,7 +105,7 @@ export async function runDailyEmails(now = new Date()): Promise<Record<string, n
         subject: `${d.charge.title}: ${fmtMoney(d.charge.amount_cents)} due ${fmtDueDate(d.charge.due_date)}`,
         heading: `${fmtMoney(d.charge.amount_cents)} for ${d.charge.title} is due ${fmtDueDate(d.charge.due_date)}`,
         paragraphs: [
-          `Hey ${first(m.name)}, quick heads-up. Pay on Venmo from the Dues page (the amount and note fill in for you), then tap "I paid" so the VP of Finance knows to check.`,
+          `Hey ${first(m.name)}, quick heads-up. ${howToPay}, then tap "I paid" so the VP of Finance knows to check.`,
         ],
         button: { label: "Pay now", path: "/dues" },
       }),

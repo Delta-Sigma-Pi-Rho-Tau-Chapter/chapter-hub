@@ -73,7 +73,9 @@ create table chapter_settings (
   service_hours_required  numeric(5,1) not null default 10 check (service_hours_required >= 0),
   service_hours_due       date,
   hours_need_approval     boolean not null default true,
-  venmo_handle            text not null default 'dsprhotau',
+  zelle_to                text not null default '',   -- email or US phone enrolled in Zelle; empty hides Zelle
+  zelle_name              text not null default '',   -- name brothers should see before sending
+  venmo_handle            text not null default 'dsprhotau',   -- empty hides Venmo
   google_calendar_url     text,
   updated_at              timestamptz not null default now()
 );

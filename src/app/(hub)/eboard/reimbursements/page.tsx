@@ -53,7 +53,7 @@ async function EboardReimbursements() {
       </section>
       <section className="card">
         <h2 className="section-title mb-1">Approved, not paid yet</h2>
-        <p className="mb-2 text-sm text-muted">{approved.length ? `${fmtMoney(owedBack)} to pay back. Send it on Venmo, then mark it paid.` : "Nothing to pay right now."}</p>
+        <p className="mb-2 text-sm text-muted">{approved.length ? `${fmtMoney(owedBack)} to pay back. Send it on Zelle or Venmo, then mark it paid.` : "Nothing to pay right now."}</p>
         <ul>
           {approved.map((r) => (
             <Row key={r.id} r={r} name={names.get(r.member_id)}>

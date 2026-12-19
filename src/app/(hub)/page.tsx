@@ -59,7 +59,7 @@ async function Dashboard() {
   if (claims.length) {
     alerts.push({
       level: "notice",
-      text: `E-board: ${claims.length} ${claims.length === 1 ? "brother says they" : "brothers say they"} paid on Venmo. Confirm on the ledger.`,
+      text: `E-board: ${claims.length} ${claims.length === 1 ? "brother says they" : "brothers say they"} paid. Check the bank account or Venmo, then confirm on the ledger.`,
       href: "/eboard/dues",
     });
   }

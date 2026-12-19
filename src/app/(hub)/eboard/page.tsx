@@ -35,7 +35,7 @@ const TOOLS: { href: string; title: string; body: string; area?: Area }[] = [
   { href: "/calendar", title: "Calendar", body: "Add, edit and remove chapter events." },
   { href: "/eboard/roster", title: "Roster", body: "Add new brothers, set positions, choose who is E-board, and deactivate people who graduated.", area: "roster" },
   { href: "/eboard/semester", title: "Semesters", body: "Start a new semester and look back at saved standing from past ones.", area: "standing" },
-  { href: "/eboard/settings", title: "Chapter settings", body: "Semester dates, attendance and volunteer hour requirements, Venmo." },
+  { href: "/eboard/settings", title: "Chapter settings", body: "Semester dates, attendance and volunteer hour requirements, Zelle and Venmo." },
 ];
 
 async function Eboard({ searchParams }: Props) {

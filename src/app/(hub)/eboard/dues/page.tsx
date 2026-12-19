@@ -51,7 +51,7 @@ async function Ledger() {
       {claims.length > 0 && (
         <section className="card">
           <h2 className="section-title mb-1">Brothers who say they paid</h2>
-          <p className="mb-2 text-sm text-muted">Check Venmo, then confirm. Confirming marks it paid on the ledger.</p>
+          <p className="mb-2 text-sm text-muted">Check the bank account (Zelle) or Venmo, then confirm. Confirming marks it paid on the ledger.</p>
           <ul>
             {claims.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-3 border-t border-[#efeaf5] py-2.5 first:border-t-0">

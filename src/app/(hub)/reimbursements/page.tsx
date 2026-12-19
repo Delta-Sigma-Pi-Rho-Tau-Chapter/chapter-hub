@@ -29,7 +29,7 @@ async function Reimbursements() {
         <section className="card flex-[1_1_300px]">
           <h2 className="section-title mb-1">New request</h2>
           <p className="mb-3 text-sm text-muted">
-            Bought something for the chapter? Send the receipt and the VP of Finance pays you back, usually on Venmo.
+            Bought something for the chapter? Send the receipt and the VP of Finance pays you back on Zelle or Venmo.
           </p>
           <ReimbursementForm today={dayKey(new Date())} />
         </section>

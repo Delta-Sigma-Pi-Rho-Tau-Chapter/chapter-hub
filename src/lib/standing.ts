@@ -1,4 +1,5 @@
 import "server-only";
+import { payHint } from "./payment";
 import {
   allUnpaid,
   attendanceForMember,
@@ -68,7 +69,7 @@ export function alertsFor(
       level: "warning",
       text:
         `${fmtMoney(total)} overdue (${s.overdue.map((c) => c.title).join(", ")}).` +
-        (you ? ` Pay on Venmo @${settings.venmo_handle}.` : ""),
+        (you ? ` ${payHint(settings)}` : ""),
       href: "/dues",
     });
   }
