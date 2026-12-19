@@ -42,6 +42,41 @@ export async function emailAnnouncement(
   return n;
 }
 
+// ---------- New charges ----------
+
+/** Emails each brother who was just charged: what it is, how much, when, and how to pay. */
+export async function emailNewCharge(
+  charge: { id: string; title: string; amount_cents: number; due_date: string | null },
+  memberIds: string[],
+): Promise<number> {
+  const ids = new Set(memberIds);
+  const [members, settings] = await Promise.all([listMembers(), getSettings()]);
+  const pay = payWays(settings);
+  const money = fmtMoney(charge.amount_cents);
+  const due = charge.due_date ? `due ${fmtDueDate(charge.due_date)}` : "";
+  const howToPay = pay.zelle
+    ? `Pay with Zelle to ${pay.zelle.to}${pay.zelle.name ? ` (it should show ${pay.zelle.name})` : ""}. The Dues page has the amount and note to copy${pay.venmo ? ", plus a Venmo option" : ""}.`
+    : pay.venmo
+      ? "Pay on Venmo from the Dues page: the amount and note fill in for you."
+      : "Ask the VP of Finance how to pay.";
+  const n = await queueEmails(
+    "reminders",
+    members.filter((m) => ids.has(m.id)).map(asRecipient),
+    (r) => ({
+      subject: `New charge: ${charge.title}, ${money}${due ? ` ${due}` : ""}`,
+      heading: `${money} for ${charge.title}`,
+      paragraphs: [
+        `Hey ${first(r.name)}, you've been charged ${money} for ${charge.title}${due ? `, ${due}` : ""}.`,
+        `${howToPay} Then tap "I paid" so the VP of Finance knows to check.`,
+      ],
+      button: { label: "Pay now", path: "/dues" },
+    }),
+    (r) => `charge:${charge.id}:${r.id}`,
+  );
+  sendSoon();
+  return n;
+}
+
 // ---------- Decisions ----------
 
 /** One email to one brother about a decision on something they asked for. */

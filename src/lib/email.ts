@@ -27,7 +27,7 @@ export const EMAIL_PREF: Record<Exclude<EmailKind, "test">, string> = {
 };
 export const EMAIL_KIND_LABEL: Record<Exclude<EmailKind, "test">, string> = {
   announcements: "Announcements and newsletters",
-  reminders: "Reminders (dues due, required events, action items)",
+  reminders: "Dues and reminders (new charges, dues due, required events, action items)",
   decisions: "Decisions on your excuses, hours and reimbursements",
   digest: "Weekly summary on Mondays",
 };

@@ -1,13 +1,12 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { addCharge } from "../actions";
-import type { FormState } from "../../../login/actions";
+import { addCharge, type ChargeState } from "../actions";
 
 type Option = { id: string; name: string };
 
-export function AddChargeForm({ members }: { members: Option[] }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(addCharge, {});
+export function AddChargeForm({ members, canEmail }: { members: Option[]; canEmail: boolean }) {
+  const [state, action, pending] = useActionState<ChargeState, FormData>(addCharge, {});
   const form = useRef<HTMLFormElement>(null);
   const submitted = useRef(false);
 
@@ -44,6 +43,17 @@ export function AddChargeForm({ members }: { members: Option[] }) {
           ))}
         </div>
       </details>
+      {canEmail && (
+        <label className="flex items-center gap-2.5 text-sm">
+          <input name="email" type="checkbox" defaultChecked className="size-[18px]" />
+          Email the brothers who owe it
+        </label>
+      )}
+      {state.added && !pending && (
+        <p role="status" className="text-sm font-semibold text-navy">
+          {state.added}
+        </p>
+      )}
       {state.error && (
         <p role="alert" className="text-sm font-semibold text-rose-ink">
           {state.error}

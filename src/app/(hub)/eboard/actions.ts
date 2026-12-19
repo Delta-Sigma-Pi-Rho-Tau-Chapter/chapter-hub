@@ -8,6 +8,7 @@ import { isUuid, listMembers, type AttendanceStatus, type EventKind } from "@/li
 import { dayKey, njLocalToIso } from "@/lib/time";
 import type { FormState } from "../../login/actions";
 import { cleanClassName, syncPledgeClasses } from "@/lib/pledgeClasses";
+import { emailNewCharge } from "@/lib/notify";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
@@ -198,7 +199,9 @@ export async function setAttendance(form: FormData): Promise<void> {
 
 // ---------- Dues ----------
 
-export async function addCharge(_prev: FormState, form: FormData): Promise<FormState> {
+export type ChargeState = FormState & { added?: string };
+
+export async function addCharge(_prev: ChargeState, form: FormData): Promise<ChargeState> {
   await requireAccess("dues");
   const title = text(form, "title");
   const amount = Math.round(Number(text(form, "amount").replace(/[$,]/g, "")) * 100);
@@ -217,9 +220,19 @@ export async function addCharge(_prev: FormState, form: FormData): Promise<FormS
         .insert(memberIds.map((member_id) => ({ charge_id: charge.id, member_id }))),
     );
   }
+  let emailed = 0;
+  if (form.get("email") === "on" && memberIds.length > 0) {
+    try {
+      emailed = await emailNewCharge({ id: charge.id, title, amount_cents: amount, due_date: due }, memberIds);
+    } catch (e) {
+      console.error("Queueing charge emails failed:", e);
+    }
+  }
   revalidatePath("/eboard/dues");
   revalidatePath("/dues");
-  return {};
+  revalidatePath("/");
+  const who = `${memberIds.length} ${memberIds.length === 1 ? "brother" : "brothers"}`;
+  return { added: `Added "${title}" for ${who}.${emailed ? ` Emailing ${emailed}.` : ""}` };
 }
 
 export async function setPaid(form: FormData): Promise<void> {

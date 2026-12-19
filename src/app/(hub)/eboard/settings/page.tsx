@@ -29,7 +29,7 @@ async function Settings() {
         {emailEnabled() ? (
           <>
             <p className="text-sm text-muted">
-              Email is on. Brothers get reminders (dues 3 days before, required events the day before, action items the
+              Email is on. Brothers get an email when they are charged, reminders (dues 3 days before, required events the day before, action items the
               day before), decisions on what they asked for, and a Monday summary. Announcements are emailed when you
               tick the box while posting. Each brother can turn any of these off from their profile or the link in
               every email.
